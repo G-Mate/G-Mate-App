@@ -103,6 +103,7 @@ class PlaceSelectPage extends StatelessWidget {
                               return GmPlaceCard(
                                 name: p.name,
                                 meta: p.description,
+                                imageUrl: p.imageUrl,
                                 icon: placeIcon(p),
                                 onTap: () =>
                                     context.push(AppRoutes.placeConfirm(p.key)),

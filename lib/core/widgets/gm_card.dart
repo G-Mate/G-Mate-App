@@ -208,7 +208,7 @@ class GmPlaceCard extends StatelessWidget {
     required this.name,
     required this.meta,
     required this.icon,
-    this.image,
+    this.imageUrl,
     this.onTap,
     this.selected = false,
   });
@@ -218,7 +218,9 @@ class GmPlaceCard extends StatelessWidget {
   /// 이름 아래 작은 글자 (예: '3층 · 교실').
   final String meta;
   final GmIcons icon;
-  final ImageProvider? image;
+
+  /// 센터에서 등록한 사진 주소. 없거나 받지 못하면 아이콘 그림.
+  final String? imageUrl;
   final VoidCallback? onTap;
   final bool selected;
 
@@ -252,9 +254,10 @@ class GmPlaceCard extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: photoAspectRatio,
-                child: image != null
-                    ? Image(image: image!, fit: BoxFit.cover)
-                    : GmPlaceArt(icon: icon),
+                child: GmPhoto(
+                  url: imageUrl,
+                  fallback: GmPlaceArt(icon: icon),
+                ),
               ),
               SizedBox(
                 height: labelExtent,

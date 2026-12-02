@@ -127,21 +127,36 @@ class TemiBridge(
                     result.success(emptyList<Map<String, Any?>>())
                     return
                 }
-                // SDK가 태그로 거른 결과가 기기마다 다를 수 있어 전부 받아 태그가 하나라도 겹치는 것만 담는다.
-                val all = robot.getAllSequences() ?: emptyList()
-                val sequences = all.filter { s -> tags.isEmpty() || s.tags.any { it in tags } }
-                android.util.Log.i("GMate", "시퀀스 전체 ${all.size}개, 태그 $tags 일치 ${sequences.size}개")
-                result.success(
-                    sequences.map {
-                        mapOf(
-                            "id" to it.id,
-                            "name" to it.name,
-                            "description" to it.description,
-                            "tags" to it.tags,
-                            "numberOfSteps" to it.numberOfSteps,
-                        )
-                    },
-                )
+                // 이미지 주소를 받을 때 네트워크를 쓸 수 있어 메인 스레드를 막지 않게 따로 돌린다.
+                Thread {
+                    val response: Any = try {
+                        // SDK가 태그로 거른 결과가 기기마다 다를 수 있어 전부 받아 태그가 겹치는 것만 담는다.
+                        val all = robot.getAllSequences() ?: emptyList()
+                        val sequences = all.filter { s -> tags.isEmpty() || s.tags.any { it in tags } }
+                        android.util.Log.i("GMate", "시퀀스 전체 ${all.size}개, 태그 $tags 일치 ${sequences.size}개")
+                        val urls = signedImageUrls(sequences.mapNotNull { it.imageKey?.takeIf { k -> k.isNotBlank() } })
+                        sequences.map {
+                            mapOf(
+                                "id" to it.id,
+                                "name" to it.name,
+                                "description" to it.description,
+                                "tags" to it.tags,
+                                "numberOfSteps" to it.numberOfSteps,
+                                "imageUrl" to it.imageKey?.let { k -> urls[k] },
+                            )
+                        }
+                    } catch (t: Throwable) {
+                        android.util.Log.w("GMate", "시퀀스 읽기 실패: ${t.javaClass.simpleName}: ${t.message}")
+                        t
+                    }
+                    mainHandler.post {
+                        if (response is Throwable) {
+                            result.error("SEQUENCES_FAILED", response.message, null)
+                        } else {
+                            result.success(response)
+                        }
+                    }
+                }.start()
             }
             "playSequence" -> {
                 val id = call.argument<String>("id")
@@ -197,6 +212,17 @@ class TemiBridge(
         } catch (t: Throwable) {
             android.util.Log.w("GMate", "시퀀스 권한 확인 실패: ${t.javaClass.simpleName}: ${t.message}")
             false
+        }
+    }
+
+    /** 이미지 키를 센터가 서명한 주소로 바꾼다. 네트워크가 없거나 실패하면 빈 맵(화면은 아이콘 그림을 씀). */
+    private fun signedImageUrls(keys: List<String>): Map<String, String> {
+        if (keys.isEmpty()) return emptyMap()
+        return try {
+            robot.getSignedUrlByMediaKey(keys).associate { it.first to it.second }
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "이미지 주소 받기 실패: ${t.javaClass.simpleName}: ${t.message}")
+            emptyMap()
         }
     }
 

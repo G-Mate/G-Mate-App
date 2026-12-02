@@ -5,7 +5,10 @@ import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
 
 /// 코스 카드와 확인 화면의 그림 자리.
-Widget tourArt() => const GmPlaceArt(icon: GmIcons.tour);
+Widget tourArt({String? imageUrl}) => GmPhoto(
+  url: imageUrl,
+  fallback: const GmPlaceArt(icon: GmIcons.tour),
+);
 
 /// 키로 들어온 코스가 없을 때 보여 주는 화면.
 class TourNotFound extends StatelessWidget {

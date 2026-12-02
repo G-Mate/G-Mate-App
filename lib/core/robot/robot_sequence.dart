@@ -15,6 +15,7 @@ class RobotSequence extends Equatable {
     this.description = '',
     this.tags = const [],
     this.stepCount = 0,
+    this.imageUrl,
   });
 
   /// 채널로 받은 Map(`id`, `name`, `description`, `tags`, `numberOfSteps`)에서 만든다.
@@ -24,7 +25,10 @@ class RobotSequence extends Equatable {
     description: (map['description'] as String?) ?? '',
     tags: ((map['tags'] as List<Object?>?) ?? const []).cast<String>(),
     stepCount: (map['numberOfSteps'] as int?) ?? 0,
+    imageUrl: _nonEmpty(map['imageUrl'] as String?),
   );
+
+  static String? _nonEmpty(String? s) => (s == null || s.isEmpty) ? null : s;
 
   final String id;
   final String name;
@@ -34,6 +38,9 @@ class RobotSequence extends Equatable {
   /// 시퀀스 단계 수. 진행 표시의 전체 칸이다.
   final int stepCount;
 
+  /// 센터에서 등록한 대표 이미지 주소(서명된 주소). 없거나 받지 못하면 null.
+  final String? imageUrl;
+
   @override
-  List<Object?> get props => [id, name, description, tags, stepCount];
+  List<Object?> get props => [id, name, description, tags, stepCount, imageUrl];
 }

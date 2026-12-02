@@ -72,7 +72,12 @@ class TourConfirmPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: _Intro(description: tour.description)),
+              Expanded(
+                child: _Intro(
+                  description: tour.description,
+                  imageUrl: tour.imageUrl,
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
@@ -109,9 +114,10 @@ class TourConfirmPage extends StatelessWidget {
 
 /// 그림 자리와 코스 소개 카드.
 class _Intro extends StatelessWidget {
-  const _Intro({required this.description});
+  const _Intro({required this.description, this.imageUrl});
 
   final String description;
+  final String? imageUrl;
 
   static const _imageShare = 0.55;
 
@@ -128,7 +134,7 @@ class _Intro extends StatelessWidget {
             children: [
               SizedBox(
                 height: constraints.maxHeight * _imageShare,
-                child: tourArt(),
+                child: tourArt(imageUrl: imageUrl),
               ),
               Expanded(
                 child: SingleChildScrollView(

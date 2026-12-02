@@ -174,7 +174,10 @@ class _PlaceIntro extends StatelessWidget {
                   delegate: _ImageHeader(
                     maxExtent: maxImage,
                     minExtent: _minImageExtent,
-                    child: GmPlaceArt(icon: placeIcon(place)),
+                    child: GmPhoto(
+                      url: place.imageUrl,
+                      fallback: GmPlaceArt(icon: placeIcon(place)),
+                    ),
                   ),
                 ),
                 SliverPadding(

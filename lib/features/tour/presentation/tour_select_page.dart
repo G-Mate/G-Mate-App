@@ -245,7 +245,7 @@ class _TourCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: tourArt()),
+              Expanded(child: tourArt(imageUrl: tour.imageUrl)),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 child: Column(

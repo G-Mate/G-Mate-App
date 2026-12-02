@@ -25,6 +25,7 @@ void main() {
             'description': '실험실',
             'tags': ['이동', '1층'],
             'numberOfSteps': 3,
+            'imageUrl': 'https://example.com/a.png',
           },
           {
             'id': 'seq-2',
@@ -73,6 +74,7 @@ void main() {
         description: '실험실',
         tags: ['이동', '1층'],
         stepCount: 3,
+        imageUrl: 'https://example.com/a.png',
       ),
     ]);
     expect(calls.single.method, 'getSequences');

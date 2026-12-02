@@ -12,6 +12,7 @@ class Place extends Equatable {
     this.description = '',
     this.stepCount = 0,
     this.mapKey,
+    this.imageUrl,
   });
 
   factory Place.fromSequence(RobotSequence sequence, {String? mapKey}) => Place(
@@ -20,6 +21,7 @@ class Place extends Equatable {
     description: sequence.description,
     stepCount: sequence.stepCount,
     mapKey: mapKey,
+    imageUrl: sequence.imageUrl,
   );
 
   /// 시퀀스 id. 경로와 재생에 쓴다.
@@ -37,6 +39,9 @@ class Place extends Equatable {
   /// 1층 평면도 방 키. 이름이 평면도의 방과 맞을 때만 있고, 없으면 지도는 전체를 보여 준다.
   final String? mapKey;
 
+  /// 센터에서 등록한 대표 이미지 주소. 없으면 화면은 아이콘 그림을 쓴다.
+  final String? imageUrl;
+
   /// [query]가 이름이나 설명에 들어 있는지. 띄어쓰기는 무시한다.
   bool matches(String query) {
     final q = _normalize(query);
@@ -47,5 +52,12 @@ class Place extends Equatable {
   static String _normalize(String s) => s.replaceAll(' ', '').toLowerCase();
 
   @override
-  List<Object?> get props => [key, name, description, stepCount, mapKey];
+  List<Object?> get props => [
+    key,
+    name,
+    description,
+    stepCount,
+    mapKey,
+    imageUrl,
+  ];
 }

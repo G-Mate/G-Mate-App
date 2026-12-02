@@ -11,6 +11,7 @@ class Tour extends Equatable {
     required this.name,
     this.description = '',
     this.stepCount = 0,
+    this.imageUrl,
   });
 
   factory Tour.fromSequence(RobotSequence sequence) => Tour(
@@ -18,6 +19,7 @@ class Tour extends Equatable {
     name: sequence.name,
     description: sequence.description,
     stepCount: sequence.stepCount,
+    imageUrl: sequence.imageUrl,
   );
 
   /// 시퀀스 id. 경로와 재생에 쓴다.
@@ -32,6 +34,9 @@ class Tour extends Equatable {
   /// 시퀀스 단계 수. 진행 표시의 전체 칸이다.
   final int stepCount;
 
+  /// 센터에서 등록한 대표 이미지 주소. 없으면 화면은 아이콘 그림을 쓴다.
+  final String? imageUrl;
+
   @override
-  List<Object?> get props => [key, name, description, stepCount];
+  List<Object?> get props => [key, name, description, stepCount, imageUrl];
 }
