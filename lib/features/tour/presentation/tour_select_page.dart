@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
+import '../../../core/robot/robot_sequence.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
@@ -61,9 +62,16 @@ class TourSelectPage extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (state.tours.isEmpty) {
-            return const GmEmptyState(
+            return GmEmptyState(
               icon: Icons.flag_outlined,
               title: '준비된 코스가 없어요',
+              message: '센터에서 "$tourSequenceTag" 시퀀스를 만들면 여기에 나와요',
+              action: GmButton(
+                label: '다시 불러오기',
+                icon: Icons.refresh_rounded,
+                variant: GmButtonVariant.outline,
+                onPressed: context.read<TourSelectCubit>().load,
+              ),
             );
           }
           return _TourCarousel(
@@ -206,7 +214,7 @@ class _TourCarouselState extends State<_TourCarousel> {
   }
 }
 
-/// 코스 카드: 사진 자리 + 코스 이름 + 한 줄 소개 + 걸리는 시간·들를 곳 수.
+/// 코스 카드: 그림 자리 + 코스 이름 + 소개 + 단계 수.
 class _TourCard extends StatelessWidget {
   const _TourCard({required this.tour, required this.onTap});
 
@@ -224,7 +232,7 @@ class _TourCard extends StatelessWidget {
       button: true,
       label:
           '${tour.name}, ${tour.description}, '
-          '${tour.durationLabel}, ${tour.stops.length}곳',
+          '${tour.stepCount}단계',
       excludeSemantics: true,
       child: Material(
         color: colors.surface,
@@ -237,7 +245,7 @@ class _TourCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: tourPhoto(tour)),
+              Expanded(child: tourArt()),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 child: Column(
@@ -256,21 +264,13 @@ class _TourCard extends StatelessWidget {
                     const SizedBox(height: AppSpacing.lg),
                     Row(
                       children: [
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: AppSize.iconSm,
-                          color: semantic.textSecondary,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(tour.durationLabel, style: meta),
-                        const SizedBox(width: AppSpacing.lg),
                         GmIcon(
                           GmIcons.place,
                           size: AppSize.iconSm,
                           color: semantic.textSecondary,
                         ),
                         const SizedBox(width: AppSpacing.xs),
-                        Text('${tour.stops.length}곳', style: meta),
+                        Text('${tour.stepCount}단계', style: meta),
                       ],
                     ),
                   ],

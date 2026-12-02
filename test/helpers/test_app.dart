@@ -4,17 +4,42 @@ import 'package:g_mate/app/di.dart';
 import 'package:g_mate/app/router.dart';
 import 'package:g_mate/core/robot/fake_robot_controller.dart';
 import 'package:g_mate/core/robot/robot_controller.dart';
+import 'package:g_mate/core/robot/robot_sequence.dart';
 import 'package:g_mate/core/theme/app_theme.dart';
 import 'package:g_mate/features/admin/data/in_memory_admin_pin_repository.dart';
 import 'package:g_mate/features/admin/domain/admin_pin_repository.dart';
-import 'package:g_mate/features/admin/domain/place_image_picker.dart';
-import 'package:g_mate/features/place/data/in_memory_place_repository.dart';
+import 'package:g_mate/features/place/data/sequence_place_repository.dart';
 import 'package:g_mate/features/place/domain/place_repository.dart';
 import 'package:g_mate/features/speech/data/in_memory_speech_settings_repository.dart';
 import 'package:g_mate/features/speech/domain/speech_settings_repository.dart';
 import 'package:g_mate/features/speech/presentation/bloc/voice_guide_cubit.dart';
-import 'package:g_mate/features/tour/data/in_memory_tour_repository.dart';
+import 'package:g_mate/features/tour/data/sequence_tour_repository.dart';
 import 'package:g_mate/features/tour/domain/tour_repository.dart';
+
+/// 화면 테스트에 쓰는 센터 시퀀스: 장소 둘과 투어 하나.
+const testSequences = [
+  RobotSequence(
+    id: 'seq-principal',
+    name: '교장실',
+    description: '교장 선생님이 계신 곳이에요.',
+    tags: [placeSequenceTag],
+    stepCount: 2,
+  ),
+  RobotSequence(
+    id: 'seq-health',
+    name: '보건실',
+    description: '아플 때 쉬는 곳이에요.',
+    tags: [placeSequenceTag],
+    stepCount: 2,
+  ),
+  RobotSequence(
+    id: 'seq-first-visit',
+    name: '첫 방문 코스',
+    description: '처음 오신 분을 위한 코스예요.',
+    tags: [tourSequenceTag],
+    stepCount: 4,
+  ),
+];
 
 /// temi 머리 태블릿 가로 화면 (논리 크기 1280x800).
 void useTabletView(WidgetTester tester) {
@@ -23,25 +48,21 @@ void useTabletView(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-/// 테스트용 의존성을 새로 등록한다. 로봇은 [principal_office] 등 [locations]만 저장된 Fake.
+/// 테스트용 의존성을 새로 등록한다. 장소와 투어는 [sequences]를 가진 Fake 로봇에서 읽는다.
 Future<FakeRobotController> registerTestDependencies({
-  List<String> locations = const ['principal_office', 'vice_principal_office'],
+  List<RobotSequence> sequences = testSequences,
   Duration stepDelay = const Duration(milliseconds: 100),
 }) async {
   await getIt.reset();
-  final robot = FakeRobotController(
-    initialLocations: locations,
-    stepDelay: stepDelay,
-  );
+  final robot = FakeRobotController(sequences: sequences, stepDelay: stepDelay);
   getIt
     ..registerSingleton<RobotController>(robot)
-    ..registerSingleton<PlaceRepository>(InMemoryPlaceRepository())
+    ..registerSingleton<PlaceRepository>(SequencePlaceRepository(robot))
     ..registerSingleton<SpeechSettingsRepository>(
       InMemorySpeechSettingsRepository(),
     )
     ..registerSingleton<AdminPinRepository>(InMemoryAdminPinRepository())
-    ..registerSingleton<PlaceImagePicker>(FakePlaceImagePicker())
-    ..registerSingleton<TourRepository>(InMemoryTourRepository());
+    ..registerSingleton<TourRepository>(SequenceTourRepository(robot));
   return robot;
 }
 
@@ -62,14 +83,3 @@ Widget testApp(String initialLocation) => MaterialApp.router(
   debugShowCheckedModeBanner: false,
   routerConfig: createRouter(initialLocation: initialLocation),
 );
-
-/// 사진첩 대신 정해 둔 경로를 돌려주는 사진 고르기.
-class FakePlaceImagePicker implements PlaceImagePicker {
-  FakePlaceImagePicker({this.path = '/photos/place.jpg'});
-
-  /// 다음에 돌려줄 경로. null이면 고르지 않고 닫은 것으로 본다.
-  String? path;
-
-  @override
-  Future<String?> pick() async => path;
-}

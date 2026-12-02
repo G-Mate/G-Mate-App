@@ -4,15 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
-import '../../place/presentation/place_icons.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
-import '../domain/tour.dart';
 import 'bloc/tour_detail_cubit.dart';
 import 'tour_widgets.dart';
 
-/// 학교 투어 - 코스 확인. 들를 곳을 차례로 보여 주고 투어를 시작한다.
+/// 학교 투어 - 코스 확인. 코스 소개를 보여 주고 투어를 시작한다.
 class TourConfirmPage extends StatelessWidget {
   const TourConfirmPage({super.key});
 
@@ -22,7 +20,7 @@ class TourConfirmPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 코스와 들를 곳을 읽고, 기다렸다가 투어 시작·다른 코스를 안내한다.
+    // 코스를 읽고, 기다렸다가 투어 시작·다른 코스를 안내한다.
     return VoiceGuideScope(
       onCommand: (context, command) {
         final tour = context.read<TourDetailCubit>().state.tour;
@@ -37,12 +35,8 @@ class TourConfirmPage extends StatelessWidget {
         listenWhen: (a, b) => a.isLoading && !b.isLoading,
         listener: (context, state) {
           final tour = state.tour;
-          if (tour == null || state.visits.isEmpty) return;
-          context.read<VoiceGuideCubit>().start(
-            VoiceScripts.tourConfirm(tour, [
-              for (final v in state.visits) v.place.name,
-            ]),
-          );
+          if (tour == null) return;
+          context.read<VoiceGuideCubit>().start(VoiceScripts.tourConfirm(tour));
         },
         child: _content(),
       ),
@@ -61,7 +55,7 @@ class TourConfirmPage extends StatelessWidget {
           );
         }
         final tour = state.tour;
-        if (tour == null || state.visits.isEmpty) return const TourNotFound();
+        if (tour == null) return const TourNotFound();
 
         void back() => _back(context);
 
@@ -70,20 +64,15 @@ class TourConfirmPage extends StatelessWidget {
             top: GmHeroBackButton(onPressed: back),
             overline: '학교 투어',
             title: tour.name,
-            subtitle: tour.description,
+            subtitle: '이 코스로 둘러볼까요?',
             footer: GmStatRow(
-              stats: [
-                GmStat(value: '${state.visits.length}곳', label: '둘러볼 곳'),
-                GmStat(value: tour.durationLabel, label: '걸리는 시간'),
-              ],
+              stats: [GmStat(value: '${tour.stepCount}단계', label: '코스 구성')],
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              GmOverline('이 순서로 안내해요', color: context.appColors.textSecondary),
-              const SizedBox(height: AppSpacing.lg),
-              Expanded(child: _StopList(visits: state.visits)),
+              Expanded(child: _Intro(description: tour.description)),
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
@@ -118,79 +107,42 @@ class TourConfirmPage extends StatelessWidget {
   }
 }
 
-/// 들를 곳 목록. 번호 동그라미를 세로 선으로 이어 순서를 보여 준다.
-class _StopList extends StatelessWidget {
-  const _StopList({required this.visits});
+/// 그림 자리와 코스 소개 카드.
+class _Intro extends StatelessWidget {
+  const _Intro({required this.description});
 
-  final List<TourVisit> visits;
+  final String description;
 
-  static const _rowExtent = 80.0;
-  static const _markerSize = 40.0;
-  static const _railWidth = 2.0;
+  static const _imageShare = 0.55;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final semantic = context.appColors;
     final text = context.textStyles;
-
-    return ListView.builder(
-      itemCount: visits.length,
-      itemExtent: _rowExtent,
-      itemBuilder: (context, i) {
-        final place = visits[i].place;
-        return Row(
-          children: [
-            SizedBox(
-              width: _markerSize,
-              height: _rowExtent,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // 앞뒤 번호를 잇는 선. 처음과 끝에서는 반만 그린다.
-                  Positioned(
-                    top: i == 0 ? _rowExtent / 2 : 0,
-                    bottom: i == visits.length - 1 ? _rowExtent / 2 : 0,
-                    child: Container(
-                      width: _railWidth,
-                      color: colors.outlineVariant,
-                    ),
-                  ),
-                  Container(
-                    width: _markerSize,
-                    height: _markerSize,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.outlineVariant),
-                    ),
-                    child: Text('${i + 1}', style: text.labelSmall),
-                  ),
-                ],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: ColoredBox(
+        color: context.colors.surface,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: constraints.maxHeight * _imageShare,
+                child: tourArt(),
               ),
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Text(
-                place.name,
-                style: text.titleLarge,
-                overflow: TextOverflow.ellipsis,
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Text(
+                    description.isEmpty ? '로봇과 함께 학교를 둘러봐요' : description,
+                    style: text.bodyLarge,
+                  ),
+                ),
               ),
-            ),
-            Text(
-              place.meta,
-              style: text.bodySmall?.copyWith(color: semantic.textSecondary),
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            GmIcon(
-              placeIcon(place),
-              size: AppSize.iconMd,
-              color: semantic.textSecondary,
-            ),
-          ],
-        );
-      },
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

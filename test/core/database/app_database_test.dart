@@ -4,16 +4,9 @@ import 'package:drift/drift.dart'
     show OpeningDetails, QueryExecutor, QueryExecutorUser, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:g_mate/app/database_seed.dart';
 import 'package:g_mate/core/database/app_database.dart';
-import 'package:g_mate/features/place/data/drift_place_repository.dart';
-import 'package:g_mate/features/place/data/seed_places.dart';
-import 'package:g_mate/features/place/domain/place.dart';
 import 'package:g_mate/features/speech/data/drift_speech_settings_repository.dart';
 import 'package:g_mate/features/speech/domain/speech_settings.dart';
-import 'package:g_mate/features/tour/data/drift_tour_repository.dart';
-import 'package:g_mate/features/tour/data/seed_tours.dart';
-import 'package:g_mate/features/tour/domain/tour.dart';
 
 void main() {
   // 파일 DB 테스트는 메모리 DB와 따로 열고 닫으므로 여러 번 연다는 경고를 끈다.
@@ -21,78 +14,16 @@ void main() {
   late AppDatabase db;
 
   setUp(() {
-    db = AppDatabase(NativeDatabase.memory(), seed: seedDatabase);
+    db = AppDatabase(NativeDatabase.memory());
   });
 
   tearDown(() => db.close());
 
-  group('처음 만든 DB', () {
-    test('기본 장소를 같은 순서로 담는다', () async {
-      final places = await DriftPlaceRepository(db).getPlaces();
-      expect(places, seedPlaces);
-    });
-
-    test('기본 투어 코스를 같은 순서로 담는다', () async {
-      final tours = DriftTourRepository(db);
-      expect(await tours.getTours(), seedTours);
-      expect(await tours.getTour(seedTours.first.key), seedTours.first);
-      expect(await tours.getTour('none'), isNull);
-    });
-
-    test('코스를 고치고 지울 수 있고, 새 코스는 목록 끝에 붙는다', () async {
-      final tours = DriftTourRepository(db);
-      final edited = seedTours.first.copyWith(
-        name: '바꾼 코스',
-        stops: const [TourStop(placeKey: 'print_room')],
-      );
-      await tours.saveTour(edited);
-      const added = Tour(
-        key: 'tour_new',
-        name: '새 코스',
-        description: '',
-        duration: Duration(minutes: 5),
-        stops: [TourStop(placeKey: 'principal_office')],
-      );
-      await tours.saveTour(added);
-      await tours.deleteTour(seedTours[1].key);
-
-      expect(await tours.getTours(), [edited, seedTours[2], added]);
-    });
-
-    test('음성 설정은 저장 전에는 기본값이다', () async {
-      expect(
-        await DriftSpeechSettingsRepository(db).load(),
-        const SpeechSettings(),
-      );
-    });
-  });
-
-  test('장소를 고치면 순서는 그대로, 내용은 바뀐다', () async {
-    final repo = DriftPlaceRepository(db);
-    final first = seedPlaces.first;
-    final edited = first.copyWith(
-      speech: first.speech.copyWith(descriptionLines: ['새 설명 한 줄']),
-      lineInterval: const Duration(seconds: 12),
-      imagePath: '/photos/science.jpg',
+  test('음성 설정은 저장 전에는 기본값이다', () async {
+    expect(
+      await DriftSpeechSettingsRepository(db).load(),
+      const SpeechSettings(),
     );
-    await repo.savePlace(edited);
-
-    final places = await repo.getPlaces();
-    expect(places.first, edited);
-    expect(places.length, seedPlaces.length);
-    expect(await repo.getPlace(first.key), edited);
-
-    await repo.savePlace(edited.copyWith(clearImage: true));
-    expect((await repo.getPlace(first.key))!.imagePath, isNull);
-  });
-
-  test('새 장소는 목록 끝에 붙는다', () async {
-    final repo = DriftPlaceRepository(db);
-    final created = Place.create(key: 'music_room', name: '음악실');
-    await repo.savePlace(created);
-
-    expect((await repo.getPlaces()).last, created);
-    expect(await repo.getPlace('nowhere'), isNull);
   });
 
   test('음성 설정을 저장하고 다시 읽는다', () async {
@@ -108,34 +39,24 @@ void main() {
     expect(await repo.load(), settings);
   });
 
-  test('파일 DB를 닫았다 다시 열면 고친 내용이 남고 기본 내용은 다시 넣지 않는다', () async {
+  test('파일 DB를 닫았다 다시 열어도 저장한 음성 설정이 남는다', () async {
     final dir = await Directory.systemTemp.createTemp('g_mate_db');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/g_mate.sqlite');
-    var seeded = 0;
-    AppDatabase open() => AppDatabase(
-      NativeDatabase(file),
-      seed: (db) async {
-        seeded++;
-        await seedDatabase(db);
-      },
-    );
+    const settings = SpeechSettings(speed: 1.5, volume: 8);
 
-    final first = open();
-    final edited = seedPlaces.first.copyWith(name: '새 교장실');
-    await DriftPlaceRepository(first).savePlace(edited);
+    final first = AppDatabase(NativeDatabase(file));
+    await DriftSpeechSettingsRepository(first).save(settings);
     await first.close();
 
-    final second = open();
-    final places = await DriftPlaceRepository(second).getPlaces();
+    final second = AppDatabase(NativeDatabase(file));
+    final loaded = await DriftSpeechSettingsRepository(second).load();
     await second.close();
 
-    expect(seeded, 1);
-    expect(places.first, edited);
-    expect(places.length, seedPlaces.length);
+    expect(loaded, settings);
   });
 
-  test('스키마 1 DB를 열면 명령 기다리는 시간 칸을 더하고 학교 소개 표와 장소 층은 지운다', () async {
+  test('스키마 1 DB를 열면 명령 기다리는 시간 칸을 더하고 학교 소개·장소·투어 표는 지운다', () async {
     final dir = await Directory.systemTemp.createTemp('g_mate_db_v1');
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/g_mate.sqlite');
@@ -171,7 +92,7 @@ void main() {
         );
         raw.execute(
           "INSERT INTO places VALUES ('old_room', '옛 교실', 3, 'office', "
-          "'[\"옛\"]', '$_oldSpeech', '$_oldSpeech', 5000, NULL)",
+          "'[\"옛\"]', '{}', '{}', 5000, NULL)",
         );
         raw.execute(
           'CREATE TABLE tours (key TEXT NOT NULL PRIMARY KEY, '
@@ -187,20 +108,19 @@ void main() {
 
     final upgraded = AppDatabase(NativeDatabase(file));
     final settings = await DriftSpeechSettingsRepository(upgraded).load();
-    final places = await DriftPlaceRepository(upgraded).getPlaces();
-    // 학교 소개 표는 앱에 고정한 페이지로 바뀌어 지운다.
+    // 학교 소개는 앱에 고정한 페이지로, 장소와 투어는 센터 시퀀스로 바뀌어 표를 지운다.
     final tables = await upgraded
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .map((row) => row.read<String>('name'))
         .get();
     await upgraded.close();
 
-    expect(tables, isNot(contains('school_infos')));
-    // 층 열은 빠지고 건물은 본관이 된다.
-    expect(places.single.key, 'old_room');
-    expect(places.single.name, '옛 교실');
-    expect(places.single.building, PlaceBuilding.main);
-    expect(places.single.category, PlaceCategory.office);
+    expect(
+      tables,
+      isNot(
+        anyOf(contains('school_infos'), contains('places'), contains('tours')),
+      ),
+    );
 
     expect(settings.gender, VoiceGender.male);
     expect(settings.volume, 8);
@@ -213,8 +133,6 @@ void main() {
     expect((await repo.load()).commandWait, const Duration(seconds: 7));
   });
 }
-
-const _oldSpeech = '{"start":"가요","arrival":"왔어요","descriptionLines":["옛 설명"]}';
 
 /// 스키마 1 파일을 만들 때만 쓰는 빈 사용자.
 class _NoUser extends QueryExecutorUser {

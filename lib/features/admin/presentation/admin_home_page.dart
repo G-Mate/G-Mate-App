@@ -13,23 +13,6 @@ class AdminHomePage extends StatelessWidget {
   /// 묶음 이름과 그 안의 항목.
   static const groups = [
     (
-      title: '안내 내용',
-      items: [
-        (
-          icon: Icons.place_outlined,
-          title: '장소 관리',
-          description: '장소 정보와 안내 멘트, 로봇에 저장한 위치',
-          route: AppRoutes.adminPlaces,
-        ),
-        (
-          icon: Icons.flag_outlined,
-          title: '투어 관리',
-          description: '투어 코스와 들르는 순서',
-          route: AppRoutes.adminTours,
-        ),
-      ],
-    ),
-    (
       title: '로봇',
       items: [
         (

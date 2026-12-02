@@ -104,26 +104,26 @@ docs/                         # 문서
 
 | 채널 | 종류 | 용도 |
 | --- | --- | --- |
-| `gmate/robot` | MethodChannel | Dart → Kotlin 명령 (`goTo`, `speak`, `askQuestion`, `saveLocation` 등) |
-| `gmate/robot/events` | EventChannel | Kotlin → Dart 이벤트 (이동 상태, TTS 상태, 알아들은 말, 대화 상태, 장소 변경 등) |
+| `gmate/robot` | MethodChannel | Dart → Kotlin 명령 (`playSequence`, `speak`, `askQuestion` 등) |
+| `gmate/robot/events` | EventChannel | Kotlin → Dart 이벤트 (시퀀스 상태·단계, TTS 상태, 알아들은 말, 대화 상태 등) |
 
 - 채널 이름은 `lib/core/robot/robot_channels.dart`와 Kotlin `RobotChannels`에 상수로 두고, 두 곳을 항상 함께 고칩니다.
-- 메서드 이름은 temi SDK 메서드 이름을 그대로 씁니다 (`goTo`, `stopMovement`).
+- 메서드 이름은 temi SDK 메서드 이름을 그대로 씁니다 (`playSequence`, `speak`).
 - 이벤트는 `{"type": "...", ...}` 형태의 Map으로 보내고, Dart 쪽에서 타입 있는 이벤트 클래스로 바꿉니다.
 - temi SDK는 `onRobotReady(true)` 이후에만 호출합니다. 그 전에 온 명령은 Kotlin이 `NOT_READY` 오류로 답합니다 (`isReady`만 예외).
 - temi 리스너는 `MainActivity`의 onStart에서 붙이고 onStop에서 뗍니다.
 - temi SDK 버전은 `android/app/build.gradle.kts`에서 한 곳으로 관리합니다.
 
-## temi 장소 키
+## 센터 시퀀스
 
-- 앱에서 새로 저장하는 temi 장소 이름은 영문 소문자 키(`science_lab`)를 쓰고, 한국어 표시명은 앱 DB에 따로 둡니다.
-- temi 지도에 이미 저장된 위치는 장소 관리에서 위치 이름을 키와 처음 이름으로 삼아 가져옵니다. 충전 위치(`home base`)는 가져오지 않고, 이미 있는 장소는 고치지 않습니다.
-- 처음 DB를 만들 때 넣는 예시 장소·코스는 Fake 빌드에서만 넣습니다.
+- 장소 이동과 투어는 temi 센터의 시퀀스로 관리합니다. 앱은 `RobotController.getSequences(tag:)`로 목록을 읽고 `playSequence(id)`로 재생하며, 장소·코스 정보를 앱에 저장하지 않습니다.
+- 태그는 `placeSequenceTag`(`이동`, 길 찾기)와 `tourSequenceTag`(`투어`)입니다.
+- 재생 진행은 `SequenceTracker`가 temi 이벤트(상태, 단계)를 모아 알려 줍니다. 길 찾기와 투어 Bloc은 이 결과로만 화면 상태를 바꿉니다.
 
 ## 테스트
 
-- 도메인 로직(Bloc, UseCase, 투어 상태 머신)은 `FakeRobotController`로 단위 테스트를 씁니다.
-- 실기에서만 확인할 수 있는 동작(이동, 감지)은 PR 본문에 실기 확인 여부를 적습니다.
+- 도메인 로직(Bloc, UseCase, 시퀀스 진행)은 `FakeRobotController`로 단위 테스트를 씁니다.
+- 실기에서만 확인할 수 있는 동작(시퀀스 재생, 감지)은 PR 본문에 실기 확인 여부를 적습니다.
 
 ## 문서와 기록
 

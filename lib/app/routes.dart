@@ -4,15 +4,17 @@ abstract final class AppRoutes {
 
   // 길 찾기
   static const placeSelect = '/places';
-  static String placeConfirm(String key) => '/places/$key';
-  static String guiding(String key) => '/guide/$key';
-  static String arrival(String key) => '/arrival/$key';
+  static String placeConfirm(String key) =>
+      '/places/${Uri.encodeComponent(key)}';
+  static String guiding(String key) => '/guide/${Uri.encodeComponent(key)}';
+  static String arrival(String key) => '/arrival/${Uri.encodeComponent(key)}';
 
   // 학교 투어
   static const tourSelect = '/tours';
-  static String tourConfirm(String key) => '/tours/$key';
-  static String tourRun(String key) => '/tour-run/$key';
-  static String tourDone(String key) => '/tour-done/$key';
+  static String tourConfirm(String key) => '/tours/${Uri.encodeComponent(key)}';
+  static String tourRun(String key) => '/tour-run/${Uri.encodeComponent(key)}';
+  static String tourDone(String key) =>
+      '/tour-done/${Uri.encodeComponent(key)}';
 
   // 학교 개요
   static const schoolOverview = '/school';
@@ -26,16 +28,8 @@ abstract final class AppRoutes {
   // 관리 모드
   static const adminPin = '/admin';
   static const adminHome = '/admin/home';
-  static const adminPlaces = '/admin/places';
-  static String adminPlaceEdit(String key) => '/admin/places/$key';
   static const adminTts = '/admin/tts';
   static const adminPinChange = '/admin/pin-change';
-  static const adminTours = '/admin/tours';
-  static const adminTourNew = '/admin/tours/$newTourKey';
-  static String adminTourEdit(String key) => '/admin/tours/$key';
-
-  /// 코스 편집 경로에서 '새 코스'를 뜻하는 키.
-  static const newTourKey = 'new';
 
   /// 개발용 디자인 시스템 미리보기.
   static const designGallery = '/design-gallery';

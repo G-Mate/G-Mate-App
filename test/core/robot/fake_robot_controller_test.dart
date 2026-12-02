@@ -1,58 +1,90 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/robot/fake_robot_controller.dart';
 import 'package:g_mate/core/robot/robot_event.dart';
+import 'package:g_mate/core/robot/robot_sequence.dart';
+
+const _sequence = RobotSequence(
+  id: 'seq-1',
+  name: '과학실',
+  tags: [placeSequenceTag],
+  stepCount: 2,
+);
 
 void main() {
   late FakeRobotController robot;
 
   setUp(() {
     robot = FakeRobotController(
-      initialLocations: const ['science_lab'],
+      sequences: const [
+        _sequence,
+        RobotSequence(id: 'seq-2', name: '첫 방문 코스', tags: [tourSequenceTag]),
+      ],
       stepDelay: Duration.zero,
     );
   });
 
   tearDown(() => robot.dispose());
 
-  test('저장된 장소로 가면 START부터 COMPLETE까지 순서대로 보낸다', () async {
-    final statuses = robot.events
-        .whereType<GoToStatusChanged>()
-        .map((e) => e.status)
-        .take(4)
-        .toList();
+  test('태그가 맞는 시퀀스만 돌려준다', () async {
+    expect(await robot.getSequences(tag: placeSequenceTag), [_sequence]);
+    expect(await robot.getSequences(tag: '없는 태그'), isEmpty);
+  });
 
-    await robot.goTo('science_lab');
+  test('시퀀스를 재생하면 준비·재생·단계·IDLE을 순서대로 보낸다', () async {
+    final events = robot.events.take(5).toList();
 
-    expect(await statuses, [
-      GoToStatus.start,
-      GoToStatus.calculating,
-      GoToStatus.going,
-      GoToStatus.complete,
+    await robot.playSequence('seq-1');
+
+    expect(await events, const [
+      SequenceStatusChanged(
+        sequenceId: 'seq-1',
+        status: SequenceStatus.preparing,
+      ),
+      SequenceStatusChanged(
+        sequenceId: 'seq-1',
+        status: SequenceStatus.playing,
+      ),
+      SequenceStepChanged(sequenceId: 'seq-1', step: 1, totalSteps: 2),
+      SequenceStepChanged(sequenceId: 'seq-1', step: 2, totalSteps: 2),
+      SequenceStatusChanged(sequenceId: 'seq-1', status: SequenceStatus.idle),
     ]);
   });
 
-  test('저장되지 않은 장소로 가면 ABORT를 보낸다', () async {
-    final statuses = robot.events
-        .whereType<GoToStatusChanged>()
-        .map((e) => e.status)
-        .take(2)
-        .toList();
+  test('없는 시퀀스를 재생하면 오류를 보낸다', () async {
+    final first = robot.events.first;
 
-    await robot.goTo('unknown');
+    await robot.playSequence('unknown');
 
-    expect(await statuses, [GoToStatus.start, GoToStatus.abort]);
+    expect(
+      await first,
+      const SequenceStatusChanged(
+        sequenceId: 'unknown',
+        status: SequenceStatus.error,
+      ),
+    );
   });
 
-  test('장소를 저장하면 목록과 이벤트에 반영된다', () async {
-    final updated = robot.events.whereType<LocationsUpdated>().first;
+  test('재생 중에 멈추면 IDLE을 보낸다', () async {
+    final slow = FakeRobotController(
+      sequences: const [_sequence],
+      stepDelay: const Duration(seconds: 5),
+    );
+    addTearDown(slow.dispose);
+    final idle = slow.events
+        .where(
+          (e) => e is SequenceStatusChanged && e.status == SequenceStatus.idle,
+        )
+        .first;
 
-    await robot.saveLocation('library');
+    await slow.playSequence('seq-1');
+    await slow.stopSequence();
 
-    expect(await robot.getLocations(), ['library', 'science_lab']);
-    expect(await updated, const LocationsUpdated(['library', 'science_lab']));
+    expect(
+      await idle,
+      const SequenceStatusChanged(
+        sequenceId: 'seq-1',
+        status: SequenceStatus.idle,
+      ),
+    );
   });
-}
-
-extension<T> on Stream<T> {
-  Stream<S> whereType<S>() => where((e) => e is S).cast<S>();
 }

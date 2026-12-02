@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/floor_plan/first_floor_layout.dart';
-import 'package:g_mate/features/place/data/seed_places.dart';
 
 void main() {
-  test('예시 장소는 모두 1층 평면도에 방이 있다', () {
-    for (final place in seedPlaces) {
-      expect(FirstFloorLayout.room(place.key), isNotNull, reason: place.key);
-    }
+  test('시퀀스 이름은 평면도 방과 이어진다', () {
+    expect(FirstFloorLayout.roomKeyForName('교장실'), 'principal_office');
+    // 칸 안 글자가 줄바꿈으로 나뉜 방도 줄 하나나 전체로 찾는다.
+    expect(FirstFloorLayout.roomKeyForName('보건실'), 'health_room');
+    expect(FirstFloorLayout.roomKeyForName(' 교 장 실 '), 'principal_office');
+    expect(FirstFloorLayout.roomKeyForName('없는 방'), isNull);
+    expect(FirstFloorLayout.roomKeyForName(''), isNull);
   });
 
   test('충전 위치에서 본관 서쪽 방은 가운데 복도를 지나 서쪽 복도로 간다', () {

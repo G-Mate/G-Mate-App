@@ -4,21 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
-import '../../../core/utils/korean.dart';
-import '../../guide/presentation/widgets/floor_map.dart';
-import '../../guide/presentation/widgets/explanation_view.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
-import '../domain/tour.dart';
 import 'bloc/tour_bloc.dart';
 import 'tour_widgets.dart';
 
-/// 학교 투어 - 진행. 들를 곳마다 이동 중에는 층 지도를, 도착하면 설명을
-/// 자막처럼 한 줄씩 크게 보여 준다. 오른쪽 위에 몇 번째 곳인지 보여 준다.
+/// 학교 투어 - 진행. 왼쪽에 어떤 코스인지, 오른쪽에 몇 단계째인지 크게 보여 준다.
 ///
-/// 마지막 곳에서 [투어 마치기]를 누르면 투어 끝으로, [투어 중지]를 누르면
-/// 홈으로 간다.
+/// 이동과 설명은 temi가 시퀀스로 하므로 화면은 진행만 보여 준다. 끝까지
+/// 재생하면 투어 끝으로, [투어 중지]를 누르면 홈으로 간다.
 class TourRunPage extends StatelessWidget {
   const TourRunPage({super.key});
 
@@ -30,42 +25,20 @@ class TourRunPage extends StatelessWidget {
       canPop: false,
       child: VoiceGuideScope(
         onCommand: (context, command) {
-          final bloc = context.read<TourBloc>();
-          switch (command) {
-            case VoiceScripts.stopCommand:
-              bloc.add(const TourStopRequested());
-            case VoiceScripts.nextCommand:
-              bloc.add(const TourNextRequested());
-            case VoiceScripts.replayCommand:
-              bloc.add(const TourReplayRequested());
+          if (command == VoiceScripts.stopCommand) {
+            context.read<TourBloc>().add(const TourStopRequested());
           }
         },
+        // 시작하면 '투어 중지'로 멈출 수 있다고 알리고 듣는다.
         child: BlocListener<TourBloc, TourState>(
           listenWhen: (a, b) =>
-              a.phase != b.phase || a.isSpeaking != b.isSpeaking,
-          listener: _onVoiceMoment,
+              a.phase == TourPhase.loading && b.phase == TourPhase.playing,
+          listener: (context, _) =>
+              context.read<VoiceGuideCubit>().start(VoiceScripts.tourMoving),
           child: _content(),
         ),
       ),
     );
-  }
-
-  /// 투어 흐름에 맞춰 음성 안내를 바꾼다.
-  /// - 다음 곳으로 출발하면 '투어 중지'로 멈출 수 있다고 알리고 듣는다.
-  /// - 설명을 읽는 동안에는 듣지 않는다 (투어가 직접 읽는다).
-  /// - 설명을 다 읽으면 다음 장소·다시 듣기·투어 중지를 안내하고 듣는다.
-  static void _onVoiceMoment(BuildContext context, TourState state) {
-    final voice = context.read<VoiceGuideCubit>();
-    switch (state.phase) {
-      case TourPhase.moving:
-        voice.start(VoiceScripts.tourMoving);
-      case TourPhase.explaining when !state.isSpeaking:
-        voice.start(VoiceScripts.tourExplained(isLastStop: state.isLastStop));
-      case TourPhase.explaining:
-        voice.pause();
-      default:
-        break;
-    }
   }
 
   Widget _content() {
@@ -84,228 +57,112 @@ class TourRunPage extends StatelessWidget {
       builder: (context, state) {
         if (state.phase == TourPhase.notFound) return const TourNotFound();
         final tour = state.tour;
-        final visit = state.visit;
-        if (tour == null || visit == null) {
+        if (tour == null) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        final explaining =
-            state.phase == TourPhase.explaining ||
-            state.phase == TourPhase.finished;
+        final bloc = context.read<TourBloc>();
+        final failed = state.phase == TourPhase.failed;
 
         return GmSplitLayout(
-          hero: _Hero(state: state, tour: tour, visit: visit),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _StopSteps(visits: state.visits, current: state.stopIndex),
-              const SizedBox(height: AppSpacing.xl),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: AppDuration.slow,
-                  child: explaining
-                      ? _Explanation(
-                          key: ValueKey('lines-${state.stopIndex}'),
-                          state: state,
-                        )
-                      : FloorMap(
-                          key: ValueKey('map-${state.stopIndex}'),
-                          destination: visit.place.name,
-                          destinationKey: visit.place.key,
-                          // 앞 장소에서 출발한다 (첫 곳은 충전 위치에서).
-                          fromKey: state.stopIndex == 0
-                              ? null
-                              : state.visits[state.stopIndex - 1].place.key,
-                          progress: state.progress,
-                        ),
+          hero: GmHeroPanel(
+            top: GmStatusIndicator(
+              label: failed ? '투어 멈춤' : '투어 진행 중',
+              type: failed ? GmStatusType.warning : GmStatusType.success,
+              onDark: true,
+            ),
+            overline: '학교 투어',
+            title: failed ? '투어를\n이어가지 못했어요' : tour.name,
+            subtitle: failed ? '잠시 뒤에 다시 시도해 주세요' : '로봇을 따라와 주세요',
+            footer: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (failed)
+                  GmButton(
+                    label: '다시 시도',
+                    icon: Icons.replay_rounded,
+                    onPressed: () => bloc.add(const TourRetryRequested()),
+                  )
+                else
+                  // 끝났는데 temi가 알리지 못하면 [투어 마치기]로 직접 마친다.
+                  GmButton(
+                    label: '투어 마치기',
+                    icon: Icons.check_rounded,
+                    variant: GmButtonVariant.secondary,
+                    onPressed: () => bloc.add(const TourFinishRequested()),
+                  ),
+                GmButton(
+                  label: '투어 중지',
+                  icon: Icons.stop_rounded,
+                  variant: failed
+                      ? GmButtonVariant.outline
+                      : GmButtonVariant.danger,
+                  onPressed: () => _confirmStop(context, bloc),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          child: _Progress(state: state, description: tour.description),
         );
       },
     );
   }
 }
 
-/// 왼쪽 남색 패널: 지금 무엇을 하는지 크게, 아래에 투어 중지 등 버튼.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.state, required this.tour, required this.visit});
+/// 진행 상황: 몇 단계째인지 크게, 아래에 진행 막대와 코스 소개.
+class _Progress extends StatelessWidget {
+  const _Progress({required this.state, required this.description});
 
   final TourState state;
-  final Tour tour;
-  final TourVisit visit;
+  final String description;
 
-  @override
-  Widget build(BuildContext context) {
-    final bloc = context.read<TourBloc>();
-    final place = visit.place;
-    final overline =
-        '${tour.name} · ${state.stopIndex + 1} / ${state.visits.length}';
-
-    final stop = GmButton(
-      label: '투어 중지',
-      icon: Icons.stop_rounded,
-      variant: GmButtonVariant.danger,
-      onPressed: () => _confirmStop(context, bloc),
-    );
-    // 도착했는데 로봇이 완료를 못 알리면 [도착했어요]로 직접 넘긴다.
-    final arrived = GmButton(
-      label: '도착했어요',
-      icon: Icons.check_rounded,
-      variant: GmButtonVariant.secondary,
-      onPressed: () => bloc.add(const TourArrivalConfirmed()),
-    );
-
-    return switch (state.phase) {
-      TourPhase.failed => GmHeroPanel(
-        top: const GmStatusIndicator(
-          label: '이동 멈춤',
-          type: GmStatusType.warning,
-          onDark: true,
-        ),
-        overline: overline,
-        title: '${Korean.withRo(place.name)}\n가지 못했어요',
-        subtitle: '길이 막혔을 수 있어요',
-        // 세 버튼이 한 줄에 들어가도록 아이콘 없이 둔다.
-        footer: Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            GmButton(
-              label: '다시 시도',
-              onPressed: () => bloc.add(const TourRetryRequested()),
-            ),
-            GmButton(
-              label: '건너뛰기',
-              variant: GmButtonVariant.outline,
-              onPressed: () => bloc.add(const TourNextRequested()),
-            ),
-            GmButton(
-              label: '투어 중지',
-              variant: GmButtonVariant.danger,
-              onPressed: () => _confirmStop(context, bloc),
-            ),
-          ],
-        ),
-      ),
-      TourPhase.explaining || TourPhase.finished => GmHeroPanel(
-        top: GmStatusIndicator(
-          label: state.isSpeaking ? '설명을 들려 드리는 중' : '설명을 다 들려 드렸어요',
-          type: state.isSpeaking ? GmStatusType.info : GmStatusType.success,
-          onDark: true,
-        ),
-        overline: overline,
-        title: place.name,
-        subtitle: place.meta,
-        footer: GmButton(
-          label: '투어 중지',
-          icon: Icons.stop_rounded,
-          variant: GmButtonVariant.outline,
-          onPressed: () => _confirmStop(context, bloc),
-        ),
-      ),
-      _ => GmHeroPanel(
-        top: const GmStatusIndicator(
-          label: '이동 중',
-          type: GmStatusType.success,
-          onDark: true,
-        ),
-        overline: overline,
-        title: '${Korean.withRo(place.name)}\n가고 있어요',
-        subtitle: '로봇을 따라와 주세요',
-        footer: Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [arrived, stop],
-        ),
-      ),
-    };
-  }
-}
-
-/// 들를 곳 진행 표시: 곳마다 짧은 막대와 이름. 지나온 곳과 지금 곳은 파랑.
-class _StopSteps extends StatelessWidget {
-  const _StopSteps({required this.visits, required this.current});
-
-  final List<TourVisit> visits;
-  final int current;
-
-  static const _barHeight = 4.0;
+  static const _barHeight = 12.0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final semantic = context.appColors;
     final text = context.textStyles;
+    final total = state.totalSteps;
 
     return Semantics(
-      label: '${visits.length}곳 중 ${current + 1}번째',
+      label: total > 0 ? '$total단계 중 ${state.step}단계' : '투어 진행 중',
       excludeSemantics: true,
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < visits.length; i++) ...[
-            if (i > 0) const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnimatedContainer(
-                    duration: AppDuration.slow,
-                    height: _barHeight,
-                    decoration: BoxDecoration(
-                      color: i <= current
-                          ? colors.primary
-                          : colors.outlineVariant,
-                      borderRadius: BorderRadius.circular(AppRadius.full),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    visits[i].place.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelSmall?.copyWith(
-                      color: i == current
-                          ? colors.onSurface
-                          : semantic.textSecondary,
-                    ),
-                  ),
-                ],
+          Text(
+            total > 0 ? '${state.step} / $total 단계' : '준비하고 있어요',
+            textAlign: TextAlign.center,
+            style: text.displayMedium,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: state.progress),
+              duration: AppDuration.slow,
+              curve: Curves.easeInOut,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: _barHeight,
+                color: colors.primary,
+                backgroundColor: colors.outlineVariant,
               ),
+            ),
+          ),
+          if (description.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xl),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: text.bodyLarge?.copyWith(color: semantic.textSecondary),
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// 장소 설명: 길 찾기 도착 화면과 같은 [ExplanationView]. 마지막 줄에서는
-/// [다음 장소](마지막 곳이면 [투어 마치기])를 두고, 다 읽으면 파랑으로 바뀐다.
-class _Explanation extends StatelessWidget {
-  const _Explanation({super.key, required this.state});
-
-  final TourState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final bloc = context.read<TourBloc>();
-    final visit = state.visit!;
-    return ExplanationView(
-      lines: visit.lines,
-      current: state.lineIndex,
-      isLineDone: state.isLineDone,
-      interval: visit.place.lineInterval,
-      onReplay: () => bloc.add(const TourReplayRequested()),
-      onNext: () => bloc.add(const TourNextLineRequested()),
-      lastAction: GmButton(
-        label: state.isLastStop ? '투어 마치기' : '다음 장소',
-        variant: state.isSpeaking
-            ? GmButtonVariant.outline
-            : GmButtonVariant.primary,
-        onPressed: () => bloc.add(const TourNextRequested()),
       ),
     );
   }

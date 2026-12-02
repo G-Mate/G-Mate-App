@@ -5,10 +5,10 @@ import android.os.Looper
 import com.robotemi.sdk.Robot
 import com.robotemi.sdk.SttLanguage
 import com.robotemi.sdk.TtsRequest
+import com.robotemi.sdk.constants.SequenceCommand
 import com.robotemi.sdk.listeners.OnConversationStatusChangedListener
-import com.robotemi.sdk.listeners.OnGoToLocationStatusChangedListener
-import com.robotemi.sdk.listeners.OnLocationsUpdatedListener
 import com.robotemi.sdk.listeners.OnRobotReadyListener
+import com.robotemi.sdk.sequence.OnSequencePlayStatusChangedListener
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -29,9 +29,8 @@ class TemiBridge(
     MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler,
     OnRobotReadyListener,
-    OnGoToLocationStatusChangedListener,
-    OnLocationsUpdatedListener,
     OnConversationStatusChangedListener,
+    OnSequencePlayStatusChangedListener,
     Robot.AsrListener,
     Robot.TtsListener {
 
@@ -52,21 +51,19 @@ class TemiBridge(
     /** 화면이 보일 때(Activity onStart) temi 리스너를 붙인다. */
     fun attach() {
         robot.addOnRobotReadyListener(this)
-        robot.addOnGoToLocationStatusChangedListener(this)
-        robot.addOnLocationsUpdatedListener(this)
         robot.addTtsListener(this)
         robot.addAsrListener(this)
         robot.addOnConversationStatusChangedListener(this)
+        robot.addOnSequencePlayStatusChangedListener(this)
     }
 
     /** 화면이 가려질 때(Activity onStop) temi 리스너를 뗀다. */
     fun detach() {
         robot.removeOnRobotReadyListener(this)
-        robot.removeOnGoToLocationStatusChangedListener(this)
-        robot.removeOnLocationsUpdateListener(this)
         robot.removeTtsListener(this)
         robot.removeAsrListener(this)
         robot.removeOnConversationStatusChangedListener(this)
+        robot.removeOnSequencePlayStatusChangedListener(this)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -79,17 +76,6 @@ class TemiBridge(
             return
         }
         when (call.method) {
-            "getLocations" -> result.success(robot.locations)
-            "saveLocation" -> result.success(robot.saveLocation(call.requireKey()))
-            "deleteLocation" -> result.success(robot.deleteLocation(call.requireKey()))
-            "goTo" -> {
-                robot.goTo(call.requireKey())
-                result.success(null)
-            }
-            "stopMovement" -> {
-                robot.stopMovement()
-                result.success(null)
-            }
             "speak" -> {
                 val text = call.argument<String>("text")
                 if (text == null) {
@@ -122,6 +108,36 @@ class TemiBridge(
                 }
                 result.success(null)
                 mainHandler.post(onExitRequested)
+            }
+            "getSequences" -> {
+                val tags = call.argument<List<String>>("tags") ?: emptyList()
+                // 센터에서 만든 시퀀스(이름, 설명, 태그, 단계 수). 태그가 하나라도 겹치면 담는다.
+                val sequences = robot.getAllSequences(tags) ?: emptyList()
+                result.success(
+                    sequences.map {
+                        mapOf(
+                            "id" to it.id,
+                            "name" to it.name,
+                            "description" to it.description,
+                            "tags" to it.tags,
+                            "numberOfSteps" to it.numberOfSteps,
+                        )
+                    },
+                )
+            }
+            "playSequence" -> {
+                val id = call.argument<String>("id")
+                if (id == null) {
+                    result.error(BAD_ARGUMENT, "id가 없습니다", null)
+                    return
+                }
+                // withoutUI=true: temi의 시퀀스 재생 화면을 띄우지 않고 앱 화면을 그대로 둔다.
+                robot.playSequence(id, true)
+                result.success(null)
+            }
+            "stopSequence" -> {
+                robot.controlSequence(SequenceCommand.STOP)
+                result.success(null)
             }
             "finishConversation" -> {
                 robot.finishConversation()
@@ -169,28 +185,6 @@ class TemiBridge(
         }
     }
 
-    override fun onGoToLocationStatusChanged(
-        location: String,
-        status: String,
-        descriptionId: Int,
-        description: String,
-    ) {
-        // temi 상태 문자열(start, calculating, going, complete, abort, reposing)은
-        // Dart GoToStatus 이름과 같다.
-        emit(
-            mapOf(
-                "type" to "goToStatus",
-                "location" to location,
-                "status" to status,
-                "descriptionId" to descriptionId,
-            ),
-        )
-    }
-
-    override fun onLocationsUpdated(locations: List<String>) {
-        emit(mapOf("type" to "locationsUpdated", "locations" to locations))
-    }
-
     override fun onTtsStatusChanged(ttsRequest: TtsRequest) {
         val status = when (ttsRequest.status) {
             TtsRequest.Status.STARTED -> "started"
@@ -217,6 +211,28 @@ class TemiBridge(
             else -> return
         }
         emit(mapOf("type" to "conversationStatus", "status" to name))
+    }
+
+    override fun onSequencePlayStatusChanged(status: Int, sequenceId: String?) {
+        val name = when (status) {
+            OnSequencePlayStatusChangedListener.IDLE -> "idle"
+            OnSequencePlayStatusChangedListener.PREPARING -> "preparing"
+            OnSequencePlayStatusChangedListener.PLAYING -> "playing"
+            OnSequencePlayStatusChangedListener.ERROR -> "error"
+            else -> return
+        }
+        emit(mapOf("type" to "sequenceStatus", "id" to (sequenceId ?: ""), "status" to name))
+    }
+
+    override fun onSequenceStepChanged(sequenceId: String, step: Int, totalSteps: Int) {
+        emit(
+            mapOf(
+                "type" to "sequenceStep",
+                "id" to sequenceId,
+                "step" to step,
+                "totalSteps" to totalSteps,
+            ),
+        )
     }
 
     /** `{"type": ...}` 형태의 이벤트를 Dart로 보낸다. temi 콜백 스레드와 상관없이 메인 스레드에서 보낸다. */

@@ -1,12 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:g_mate/features/place/data/seed_places.dart';
+import 'package:g_mate/features/place/domain/place.dart';
 import 'package:g_mate/features/speech/domain/voice_script.dart';
 import 'package:g_mate/features/speech/presentation/voice_scripts.dart';
-import 'package:g_mate/features/tour/data/seed_tours.dart';
+import 'package:g_mate/features/tour/domain/tour.dart';
+
+const _places = [
+  Place(key: 'seq-principal', name: '교장실'),
+  Place(key: 'seq-health', name: '보건실'),
+];
+
+const _tours = [
+  Tour(key: 'seq-first', name: '첫 방문 코스', description: '대표 장소를 둘러봐요'),
+  Tour(key: 'seq-full', name: '1층 한 바퀴'),
+];
 
 void main() {
   test('띄어쓰기와 문장 부호가 달라도 명령을 알아듣는다', () {
-    final script = VoiceScripts.placeConfirm(seedPlaces.first);
+    final script = VoiceScripts.placeConfirm(_places.first);
     expect(script.match('안내시작')?.id, VoiceScripts.startCommand);
     expect(script.match('안내 시작해 줘!')?.id, VoiceScripts.startCommand);
     expect(script.match('음 취소할게요.')?.id, VoiceScripts.cancelCommand);
@@ -14,10 +24,10 @@ void main() {
     expect(script.match('   '), isNull);
   });
 
-  test('장소 이름이나 검색어를 말하면 그 장소를 고른다', () {
-    final script = VoiceScripts.placeSelect(seedPlaces);
-    expect(script.match('교장실로 가 줘')?.id, 'place:principal_office');
-    expect(script.match('교감 선생님 어디 계세요')?.id, 'place:vice_principal_office');
+  test('장소 이름을 말하면 그 장소를 고른다', () {
+    final script = VoiceScripts.placeSelect(_places);
+    expect(script.match('교장실로 가 줘')?.id, 'place:seq-principal');
+    expect(script.match('보건실 어디야')?.id, 'place:seq-health');
     expect(script.match('장소 목록 알려 줘')?.id, VoiceScripts.listCommand);
   });
 
@@ -40,21 +50,23 @@ void main() {
   });
 
   test('투어 코스 선택에서는 코스 이름이나 코스 목록을 알아듣는다', () {
-    final script = VoiceScripts.tourSelect(seedTours, seedTours.first);
-    expect(script.intro.last.text, VoiceScripts.tourCard(seedTours.first));
-    expect(script.match('실습동 코스로 할게')?.id, 'tour:practice_wing');
-    expect(script.match('1층 한 바퀴')?.id, 'tour:full_tour');
+    final script = VoiceScripts.tourSelect(_tours, _tours.first);
+    expect(script.intro.last.text, VoiceScripts.tourCard(_tours.first));
+    expect(script.match('첫 방문 코스로 할게')?.id, 'tour:seq-first');
+    expect(script.match('1층 한 바퀴')?.id, 'tour:seq-full');
     expect(script.match('어떤 코스가 있어')?.id, VoiceScripts.listCommand);
   });
 
-  test('투어 설명 뒤에는 다음 장소, 마지막 곳이면 투어 마치기를 알아듣는다', () {
-    final middle = VoiceScripts.tourExplained(isLastStop: false);
-    expect(middle.match('다음 장소')?.id, VoiceScripts.nextCommand);
-    expect(middle.match('다시 들려 줘')?.id, VoiceScripts.replayCommand);
-    expect(middle.match('투어 중지')?.id, VoiceScripts.stopCommand);
+  test('코스 확인에서는 투어 시작과 다른 코스를 알아듣는다', () {
+    final script = VoiceScripts.tourConfirm(_tours.first);
+    expect(script.match('투어 시작해 줘')?.id, VoiceScripts.startCommand);
+    expect(script.match('다른 코스 볼래')?.id, VoiceScripts.cancelCommand);
+  });
 
-    final last = VoiceScripts.tourExplained(isLastStop: true);
-    expect(last.match('투어 마치기')?.id, VoiceScripts.nextCommand);
-    expect(last.match('다음 장소'), isNull);
+  test('투어 중에는 투어 중지를 알아듣는다', () {
+    expect(
+      VoiceScripts.tourMoving.match('투어 중지')?.id,
+      VoiceScripts.stopCommand,
+    );
   });
 }

@@ -45,7 +45,8 @@ class FloorRoom {
 ///
 /// temi는 층을 오가지 못해서 1층 하나만 지도로 쓴다. 좌표는 학교 배치도
 /// PDF(본관 배치도 쪽)의 1층 그림을 그대로 옮긴 단위이고, 화면에서는
-/// [bounds]를 칸에 맞춰 줄인다. 방 키는 예시 장소(`seed_places.dart`)와 같다.
+/// [bounds]를 칸에 맞춰 줄인다. 방 키는 앱 안에서만 쓰는 이름이고,
+/// 센터 시퀀스 이름과는 [roomKeyForName]으로 잇는다.
 abstract final class FirstFloorLayout {
   /// 로봇 충전 위치(home base). 본관 가운데 출입문 앞 복도로 둔다.
   static const homeBase = Offset(506, 402);
@@ -210,6 +211,20 @@ abstract final class FirstFloorLayout {
     if (key == null) return null;
     for (final r in rooms) {
       if (r.key == key) return r;
+    }
+    return null;
+  }
+
+  /// 이름이 [name]인 안내 방의 키. 센터 시퀀스 이름을 평면도 방과 잇는 데 쓴다.
+  /// 방 칸의 글자(줄마다)나 줄을 이은 글자가 [name]과 같으면 맞는 것으로 본다.
+  static String? roomKeyForName(String name) {
+    String squash(String s) => s.replaceAll(RegExp(r'\s'), '');
+    final wanted = squash(name);
+    if (wanted.isEmpty) return null;
+    for (final r in rooms) {
+      if (r.key == null) continue;
+      final lines = r.label.split('\n').map(squash);
+      if (squash(r.label) == wanted || lines.contains(wanted)) return r.key;
     }
     return null;
   }

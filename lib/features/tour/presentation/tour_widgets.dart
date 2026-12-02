@@ -1,26 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
-import '../domain/tour.dart';
 
-/// 코스 카드와 사진 자리에 쓰는 G-Mate 아이콘.
-GmIcons tourIcon(Tour tour) => _byKey[tour.key] ?? GmIcons.tour;
-
-const _byKey = {
-  'first_visit': GmIcons.school,
-  'classrooms': GmIcons.classroom,
-  'full_tour': GmIcons.tour,
-};
-
-/// 코스 대표 사진. 없으면 아이콘 그림.
-Widget tourPhoto(Tour tour) => switch (tour.imagePath) {
-  final path? => Image(image: FileImage(File(path)), fit: BoxFit.cover),
-  null => GmPlaceArt(icon: tourIcon(tour)),
-};
+/// 코스 카드와 확인 화면의 그림 자리.
+Widget tourArt() => const GmPlaceArt(icon: GmIcons.tour);
 
 /// 키로 들어온 코스가 없을 때 보여 주는 화면.
 class TourNotFound extends StatelessWidget {

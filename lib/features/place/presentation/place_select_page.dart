@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
-import '../domain/place.dart';
+import '../../../core/robot/robot_sequence.dart';
 import 'bloc/place_select_cubit.dart';
 import 'bloc/place_select_state.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
@@ -12,7 +12,7 @@ import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
 import 'place_icons.dart';
 
-/// 길 찾기 - 장소 선택. 분류 칩과 검색으로 장소를 찾는다.
+/// 길 찾기 - 장소 선택. 센터의 "이동" 시퀀스를 검색으로 찾는다.
 ///
 /// 들어오면 '길 찾기. 어디로 갈까요?'를 읽고, 누르지 않으면 장소 목록을 물어볼
 /// 수 있다고 안내한다. 장소 이름을 말하면 그 장소 확인으로 간다.
@@ -62,29 +62,24 @@ class PlaceSelectPage extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  GmChoiceChip(
-                    label: '전체',
-                    selected: state.category == null,
-                    onSelected: (_) => cubit.selectCategory(null),
-                  ),
-                  for (final c in PlaceCategory.values)
-                    GmChoiceChip(
-                      label: c.label,
-                      selected: state.category == c,
-                      onSelected: (_) => cubit.selectCategory(c),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
               Expanded(
                 child: places.isEmpty
-                    ? const GmEmptyState(
+                    ? GmEmptyState(
                         icon: Icons.search_off_rounded,
-                        title: '찾는 장소가 없어요',
-                        message: '다른 이름으로 찾아보거나 분류를 바꿔 보세요',
+                        title: state.places.isEmpty
+                            ? '안내할 수 있는 장소가 없어요'
+                            : '찾는 장소가 없어요',
+                        message: state.places.isEmpty
+                            ? '센터에서 "$placeSequenceTag" 시퀀스를 만들면 여기에 나와요'
+                            : '다른 이름으로 찾아보세요',
+                        action: state.places.isEmpty
+                            ? GmButton(
+                                label: '다시 불러오기',
+                                icon: Icons.refresh_rounded,
+                                variant: GmButtonVariant.outline,
+                                onPressed: cubit.load,
+                              )
+                            : null,
                       )
                     // 사진 비율(16:10)을 지키도록 칸 높이를 너비에서 계산한다.
                     : LayoutBuilder(
@@ -107,9 +102,8 @@ class PlaceSelectPage extends StatelessWidget {
                               final p = places[i];
                               return GmPlaceCard(
                                 name: p.name,
-                                meta: p.meta,
+                                meta: p.description,
                                 icon: placeIcon(p),
-                                image: placeImage(p),
                                 onTap: () =>
                                     context.push(AppRoutes.placeConfirm(p.key)),
                               );
