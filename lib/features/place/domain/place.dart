@@ -17,12 +17,22 @@ class Place extends Equatable {
 
   factory Place.fromSequence(RobotSequence sequence, {String? mapKey}) => Place(
     key: sequence.id,
-    name: sequence.name,
+    name: locationName(sequence),
     description: sequence.description,
     stepCount: sequence.stepCount,
     mapKey: mapKey,
     imageUrl: sequence.imageUrl,
   );
+
+  /// 시퀀스 이름에서 태그와 같은 단어("1층", "이동")를 뺀 장소 이름.
+  /// 예: "1층 교장실 이동" → "교장실". 다 빠지면 시퀀스 이름 그대로 쓴다.
+  static String locationName(RobotSequence sequence) {
+    final words = sequence.name
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty && !sequence.tags.contains(w));
+    final name = words.join(' ');
+    return name.isEmpty ? sequence.name : name;
+  }
 
   /// 시퀀스 id. 경로와 재생에 쓴다.
   final String key;

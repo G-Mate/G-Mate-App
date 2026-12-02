@@ -19,7 +19,10 @@ class SequencePlaceRepository implements PlaceRepository {
     final sequences = await _robot.getSequences(tag: placeSequenceTag);
     return [
       for (final s in sequences)
-        Place.fromSequence(s, mapKey: FirstFloorLayout.roomKeyForName(s.name)),
+        Place.fromSequence(
+          s,
+          mapKey: FirstFloorLayout.roomKeyForName(Place.locationName(s)),
+        ),
     ];
   }
 
