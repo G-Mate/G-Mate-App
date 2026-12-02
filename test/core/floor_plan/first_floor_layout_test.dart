@@ -7,6 +7,8 @@ void main() {
     // 칸 안 글자가 줄바꿈으로 나뉜 방도 줄 하나나 전체로 찾는다.
     expect(FirstFloorLayout.roomKeyForName('보건실'), 'health_room');
     expect(FirstFloorLayout.roomKeyForName(' 교 장 실 '), 'principal_office');
+    // 앞뒤에 단어가 붙어도 방 이름 단어로 찾는다.
+    expect(FirstFloorLayout.roomKeyForName('1층 교장실'), 'principal_office');
     expect(FirstFloorLayout.roomKeyForName('없는 방'), isNull);
     expect(FirstFloorLayout.roomKeyForName(''), isNull);
   });

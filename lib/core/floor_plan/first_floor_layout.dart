@@ -219,14 +219,23 @@ abstract final class FirstFloorLayout {
   /// 방 칸의 글자(줄마다)나 줄을 이은 글자가 [name]과 같으면 맞는 것으로 본다.
   static String? roomKeyForName(String name) {
     String squash(String s) => s.replaceAll(RegExp(r'\s'), '');
-    final wanted = squash(name);
-    if (wanted.isEmpty) return null;
-    for (final r in rooms) {
-      if (r.key == null) continue;
-      final lines = r.label.split('\n').map(squash);
-      if (squash(r.label) == wanted || lines.contains(wanted)) return r.key;
+    String? find(String wanted) {
+      if (wanted.isEmpty) return null;
+      for (final r in rooms) {
+        if (r.key == null) continue;
+        final lines = r.label.split('\n').map(squash);
+        if (squash(r.label) == wanted || lines.contains(wanted)) return r.key;
+      }
+      return null;
     }
-    return null;
+
+    // 이름 전체가 맞지 않으면 "1층 교장실"처럼 앞뒤에 단어가 붙은 경우를 위해 단어별로 찾는다.
+    return find(squash(name)) ??
+        name
+            .split(RegExp(r'\s+'))
+            .map((word) => find(word))
+            .whereType<String>()
+            .firstOrNull;
   }
 
   /// [from] 방(없으면 충전 위치)에서 [to] 방까지 복도를 따라가는 꺾인 선.

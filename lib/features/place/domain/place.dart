@@ -24,12 +24,12 @@ class Place extends Equatable {
     imageUrl: sequence.imageUrl,
   );
 
-  /// 시퀀스 이름에서 태그와 같은 단어("1층", "이동")를 뺀 장소 이름.
-  /// 예: "1층 교장실 이동" → "교장실". 다 빠지면 시퀀스 이름 그대로 쓴다.
+  /// 시퀀스 이름에서 이동 태그([placeSequenceTag])와 같은 단어를 뺀 장소 이름.
+  /// 예: "1층 교장실 이동" → "1층 교장실". 다 빠지면 시퀀스 이름 그대로 쓴다.
   static String locationName(RobotSequence sequence) {
     final words = sequence.name
         .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty && !sequence.tags.contains(w));
+        .where((w) => w.isNotEmpty && w != placeSequenceTag);
     final name = words.join(' ');
     return name.isEmpty ? sequence.name : name;
   }
