@@ -9,7 +9,6 @@ import 'bloc/place_detail_cubit.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
-import 'place_icons.dart';
 import 'place_not_found.dart';
 
 /// 길 찾기 - 장소 확인. 고른 장소가 맞는지 보고 안내를 시작한다.
@@ -174,10 +173,7 @@ class _PlaceIntro extends StatelessWidget {
                   delegate: _ImageHeader(
                     maxExtent: maxImage,
                     minExtent: _minImageExtent,
-                    child: GmPhoto(
-                      url: place.imageUrl,
-                      fallback: GmPlaceArt(icon: placeIcon(place)),
-                    ),
+                    child: GmPhoto(url: place.imageUrl),
                   ),
                 ),
                 // 센터에 설명이 없으면 글을 만들어 보이지 않는다.

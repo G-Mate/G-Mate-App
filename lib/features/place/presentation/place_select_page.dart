@@ -10,7 +10,6 @@ import 'bloc/place_select_state.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
-import 'place_icons.dart';
 
 /// 길 찾기 - 장소 선택. 센터의 "이동" 시퀀스를 검색으로 찾는다.
 ///
@@ -104,7 +103,6 @@ class PlaceSelectPage extends StatelessWidget {
                                 name: p.name,
                                 meta: p.meta,
                                 imageUrl: p.imageUrl,
-                                icon: placeIcon(p),
                                 onTap: () =>
                                     context.push(AppRoutes.placeConfirm(p.key)),
                               );

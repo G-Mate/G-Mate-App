@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_semantic_colors.dart';
 import '../theme/app_tokens.dart';
 import 'gm_icon.dart';
-import 'gm_place_art.dart';
+import 'gm_photo.dart';
 
 /// 바탕의 빛이 비치는 반투명 유리 카드. 1px 밝은 선으로 가장자리를 잡는다.
 /// [onTap]이 있으면 누를 수 있다.
@@ -201,13 +201,12 @@ class GmMenuTile extends StatelessWidget {
 /// 장소 카드: 16:10 사진 자리 + 이름 + 층·분류.
 ///
 /// 사진이 들어갈 카드라 유리 면 대신 불투명한 남색 면을 쓴다. 사진이 없으면
-/// 장소 아이콘을 크게 깐 [GmPlaceArt]로 채운다. 사진 비율은 늘 16:10이다.
+/// 빈 면으로 둔다. 사진 비율은 늘 16:10이다.
 class GmPlaceCard extends StatelessWidget {
   const GmPlaceCard({
     super.key,
     required this.name,
     required this.meta,
-    required this.icon,
     this.imageUrl,
     this.onTap,
     this.selected = false,
@@ -217,7 +216,6 @@ class GmPlaceCard extends StatelessWidget {
 
   /// 이름 아래 작은 글자 (예: '3층 · 교실').
   final String meta;
-  final GmIcons icon;
 
   /// 센터에서 등록한 사진 주소. 없거나 받지 못하면 아이콘 그림.
   final String? imageUrl;
@@ -254,10 +252,7 @@ class GmPlaceCard extends StatelessWidget {
             children: [
               AspectRatio(
                 aspectRatio: photoAspectRatio,
-                child: GmPhoto(
-                  url: imageUrl,
-                  fallback: GmPlaceArt(icon: icon),
-                ),
+                child: GmPhoto(url: imageUrl),
               ),
               SizedBox(
                 height: labelExtent,
