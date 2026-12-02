@@ -36,7 +36,10 @@ abstract interface class RobotController {
 
   /// 키오스크를 풀고 앱을 닫아 temi 홈으로 돌아간다.
   /// 키오스크 앱은 홈 화면을 대신하므로, 풀지 않고 닫으면 곧바로 다시 열린다.
-  Future<void> exitApp();
+  ///
+  /// [resetHome]이면 temi 홈 화면 지정도 기본으로 되돌린다. 이 앱이 홈 앱으로
+  /// 남아 있으면 닫아도 temi가 다시 열기 때문이다.
+  Future<void> exitApp({bool resetHome = false});
 
   Future<void> dispose();
 }

@@ -8,6 +8,7 @@ class AdminHomeCubit extends Cubit<void> {
 
   final RobotController _robot;
 
-  /// 키오스크를 풀고 앱을 닫는다.
-  Future<void> exitApp() => _robot.exitApp();
+  /// 키오스크를 풀고 앱을 닫는다. [resetHome]이면 temi 홈 화면 지정도 기본으로 되돌린다.
+  Future<void> exitApp({bool resetHome = false}) =>
+      _robot.exitApp(resetHome: resetHome);
 }

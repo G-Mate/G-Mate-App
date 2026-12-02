@@ -188,8 +188,14 @@ class FakeRobotController implements RobotController {
   /// [exitApp]을 부른 횟수. 테스트에서 확인한다.
   int exitCount = 0;
 
+  /// [exitApp]을 홈 지정 해제와 함께 부른 횟수.
+  int exitResetHomeCount = 0;
+
   @override
-  Future<void> exitApp() async => exitCount++;
+  Future<void> exitApp({bool resetHome = false}) async {
+    exitCount++;
+    if (resetHome) exitResetHomeCount++;
+  }
 
   @override
   Future<void> dispose() async {

@@ -84,7 +84,18 @@ void main() {
   test('앱 종료는 exitApp 명령으로 Kotlin에 보낸다', () async {
     await TemiRobotController().exitApp();
 
-    expect(calls.map((c) => c.method), ['exitApp']);
+    await TemiRobotController().exitApp(resetHome: true);
+
+    expect(calls.map((c) => [c.method, c.arguments]), [
+      [
+        'exitApp',
+        {'resetHome': false},
+      ],
+      [
+        'exitApp',
+        {'resetHome': true},
+      ],
+    ]);
   });
 
   test('준비 전 명령은 Kotlin의 NOT_READY 오류를 그대로 알린다', () async {
