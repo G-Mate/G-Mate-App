@@ -39,5 +39,9 @@ abstract interface class RobotController {
   /// 듣고 있던 것을 멈춘다.
   Future<void> finishConversation();
 
+  /// 키오스크를 풀고 앱을 닫아 temi 홈으로 돌아간다.
+  /// 키오스크 앱은 홈 화면을 대신하므로, 풀지 않고 닫으면 곧바로 다시 열린다.
+  Future<void> exitApp();
+
   Future<void> dispose();
 }

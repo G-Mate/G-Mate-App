@@ -31,6 +31,10 @@
         <meta-data
             android:name="com.robotemi.sdk.metadata.SKILL"
             android:value="G-Mate" />
+        <!-- 키오스크 앱으로 선언한다. temi SDK가 이동 안내 화면 끄기, 대기 모드 끄기를 이 선언이 있어야 허용한다. -->
+        <meta-data
+            android:name="com.robotemi.sdk.metadata.KIOSK"
+            android:value="true" />
         <!-- 방문객의 말(음성 명령)을 temi 대신 앱이 처리한다. -->
         <meta-data
             android:name="com.robotemi.sdk.metadata.OVERRIDE_NLU"

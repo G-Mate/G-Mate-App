@@ -8,7 +8,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        temiBridge = TemiBridge(flutterEngine.dartExecutor.binaryMessenger)
+        temiBridge = TemiBridge(flutterEngine.dartExecutor.binaryMessenger) { finishAndRemoveTask() }
     }
 
     // temi 예제처럼 화면이 보이는 동안만 리스너를 붙여 둔다.

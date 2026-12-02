@@ -149,6 +149,12 @@ class FakeRobotController implements RobotController {
     }
   }
 
+  /// [exitApp]을 부른 횟수. 테스트에서 확인한다.
+  int exitCount = 0;
+
+  @override
+  Future<void> exitApp() async => exitCount++;
+
   @override
   Future<void> dispose() async {
     _moveTimer?.cancel();

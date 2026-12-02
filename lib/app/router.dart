@@ -13,6 +13,7 @@ import '../features/admin/presentation/admin_places_page.dart';
 import '../features/admin/presentation/admin_tour_edit_page.dart';
 import '../features/admin/presentation/admin_tours_page.dart';
 import '../features/admin/presentation/admin_tts_page.dart';
+import '../features/admin/presentation/bloc/admin_home_cubit.dart';
 import '../features/admin/presentation/bloc/admin_pin_change_cubit.dart';
 import '../features/admin/presentation/bloc/admin_pin_cubit.dart';
 import '../features/admin/presentation/bloc/admin_place_edit_cubit.dart';
@@ -238,7 +239,10 @@ GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
     ),
     GoRoute(
       path: AppRoutes.adminHome,
-      builder: (context, state) => const AdminHomePage(),
+      builder: (context, state) => BlocProvider(
+        create: (_) => AdminHomeCubit(getIt<RobotController>()),
+        child: const AdminHomePage(),
+      ),
     ),
     GoRoute(
       path: AppRoutes.adminPlaces,

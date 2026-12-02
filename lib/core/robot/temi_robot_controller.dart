@@ -60,5 +60,8 @@ class TemiRobotController implements RobotController {
       _method.invokeMethod('finishConversation');
 
   @override
+  Future<void> exitApp() => _method.invokeMethod('exitApp');
+
+  @override
   Future<void> dispose() async {}
 }

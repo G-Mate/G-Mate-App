@@ -22,7 +22,10 @@ import io.flutter.plugin.common.MethodChannel
  * temi가 아닌 기기(에뮬레이터)에서는 `onRobotReady`가 오지 않으므로
  * [isReady]가 false로 남고, 명령은 `NOT_READY` 오류로 답한다.
  */
-class TemiBridge(messenger: BinaryMessenger) :
+class TemiBridge(
+    messenger: BinaryMessenger,
+    private val onExitRequested: () -> Unit,
+) :
     MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler,
     OnRobotReadyListener,
@@ -109,6 +112,17 @@ class TemiBridge(messenger: BinaryMessenger) :
                 robot.askQuestion(text)
                 result.success(null)
             }
+            "exitApp" -> {
+                // 키오스크를 풀지 않고 닫으면 temi가 홈 대신 이 앱을 곧바로 다시 연다.
+                try {
+                    robot.showTopBar()
+                    robot.setKioskModeOn(false)
+                } catch (t: Throwable) {
+                    android.util.Log.w("GMate", "키오스크 해제 실패: ${t.javaClass.simpleName}: ${t.message}")
+                }
+                result.success(null)
+                mainHandler.post(onExitRequested)
+            }
             "finishConversation" -> {
                 robot.finishConversation()
                 result.success(null)
@@ -129,7 +143,30 @@ class TemiBridge(messenger: BinaryMessenger) :
 
     override fun onRobotReady(isReady: Boolean) {
         this.isReady = isReady
+        if (isReady) becomeKioskApp()
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
+    }
+
+    /**
+     * 이 앱을 temi의 키오스크 앱으로 만든다.
+     *
+     * 키오스크가 아니면 사람이 다가올 때(GreetModeActivity)나 홈 복귀 때 temi 런처가
+     * 앞으로 올라와 G-Mate가 가려져, 앱이 꺼진 것처럼 보인다(프로세스는 살아 있다).
+     */
+    private fun becomeKioskApp() {
+        try {
+            if (!robot.isSelectedKioskApp()) robot.requestToBeKioskApp()
+            if (!robot.isKioskModeOn()) robot.setKioskModeOn(true)
+            // 이동할 때 temi가 덮어 띄우는 "어디로 이동합니다" 화면을 끈다(앱 UI를 보여 준다).
+            robot.toggleNavigationBillboard(false)
+            // 일정 시간이 지나면 temi가 대기(화면 꺼짐) 모드로 들어가지 않게 한다.
+            robot.enableStandBy(false)
+            // 상단 바(전원, 설정 메뉴 등)가 앱 UI 위에 보여 방문객이 누르지 않게 숨긴다.
+            robot.hideTopBar(false)
+            android.util.Log.i("GMate", "kiosk=${robot.isSelectedKioskApp()} standBy=${robot.isStandByOn()}")
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "키오스크 설정 실패: ${t.javaClass.simpleName}: ${t.message}")
+        }
     }
 
     override fun onGoToLocationStatusChanged(
