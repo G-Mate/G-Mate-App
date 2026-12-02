@@ -5,7 +5,6 @@ import android.os.Looper
 import com.robotemi.sdk.Robot
 import com.robotemi.sdk.SttLanguage
 import com.robotemi.sdk.TtsRequest
-import com.robotemi.sdk.constants.HomeScreenMode
 import com.robotemi.sdk.constants.SequenceCommand
 import com.robotemi.sdk.listeners.OnConversationStatusChangedListener
 import com.robotemi.sdk.listeners.OnRobotReadyListener
@@ -103,8 +102,7 @@ class TemiBridge(
                 // 키오스크를 풀지 않고 닫으면 temi가 홈 대신 이 앱을 곧바로 다시 연다.
                 try {
                     robot.showTopBar()
-                    // 모드만 끄면 이 앱이 temi 홈 앱으로 남아 곧바로 다시 열린다. 홈 화면을 기본으로 되돌린다.
-                    robot.setKioskModeOn(false, HomeScreenMode.DEFAULT)
+                    robot.setKioskModeOn(false)
                 } catch (t: Throwable) {
                     android.util.Log.w("GMate", "키오스크 해제 실패: ${t.javaClass.simpleName}: ${t.message}")
                 }
