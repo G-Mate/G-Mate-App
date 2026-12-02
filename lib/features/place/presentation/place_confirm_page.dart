@@ -180,17 +180,14 @@ class _PlaceIntro extends StatelessWidget {
                     ),
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  sliver: SliverToBoxAdapter(
-                    child: Text(
-                      place.description.isEmpty
-                          ? '${place.name}으로 안내할게요'
-                          : place.description,
-                      style: text.bodyLarge,
+                // 센터에 설명이 없으면 글을 만들어 보이지 않는다.
+                if (place.description.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    sliver: SliverToBoxAdapter(
+                      child: Text(place.description, style: text.bodyLarge),
                     ),
                   ),
-                ),
               ],
             );
           },

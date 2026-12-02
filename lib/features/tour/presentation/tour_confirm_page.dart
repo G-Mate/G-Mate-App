@@ -139,10 +139,7 @@ class _Intro extends StatelessWidget {
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: Text(
-                    description.isEmpty ? '로봇과 함께 학교를 둘러봐요' : description,
-                    style: text.bodyLarge,
-                  ),
+                  child: Text(description, style: text.bodyLarge),
                 ),
               ),
             ],
