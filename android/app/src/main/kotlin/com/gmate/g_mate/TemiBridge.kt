@@ -117,8 +117,10 @@ class TemiBridge(
             }
             "getSequences" -> {
                 val tags = call.argument<List<String>>("tags") ?: emptyList()
-                // 센터에서 만든 시퀀스(이름, 설명, 태그, 단계 수). 태그가 하나라도 겹치면 담는다.
-                val sequences = robot.getAllSequences(tags) ?: emptyList()
+                // SDK가 태그로 거른 결과가 기기마다 다를 수 있어 전부 받아 태그가 하나라도 겹치는 것만 담는다.
+                val all = robot.getAllSequences() ?: emptyList()
+                val sequences = all.filter { s -> tags.isEmpty() || s.tags.any { it in tags } }
+                android.util.Log.i("GMate", "시퀀스 전체 ${all.size}개, 태그 $tags 일치 ${sequences.size}개")
                 result.success(
                     sequences.map {
                         mapOf(
