@@ -213,6 +213,18 @@ class TemiBridge(
         emit(mapOf("type" to "conversationStatus", "status" to name))
     }
 
+    /**
+     * 시퀀스의 이동 단계가 시작될 때 temi가 덮어 띄우는 "가는 중입니다" 화면을 다시 끈다.
+     * 키오스크가 될 때 한 번 껐어도 이동마다 다시 뜰 수 있어서 재생 상태·단계가 바뀔 때마다 끈다.
+     */
+    private fun hideNavigationBillboard() {
+        try {
+            robot.toggleNavigationBillboard(false)
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "이동 안내 화면 끄기 실패: ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
     override fun onSequencePlayStatusChanged(status: Int, sequenceId: String?) {
         val name = when (status) {
             OnSequencePlayStatusChangedListener.IDLE -> "idle"
@@ -221,10 +233,16 @@ class TemiBridge(
             OnSequencePlayStatusChangedListener.ERROR -> "error"
             else -> return
         }
+        if (status == OnSequencePlayStatusChangedListener.PREPARING ||
+            status == OnSequencePlayStatusChangedListener.PLAYING
+        ) {
+            hideNavigationBillboard()
+        }
         emit(mapOf("type" to "sequenceStatus", "id" to (sequenceId ?: ""), "status" to name))
     }
 
     override fun onSequenceStepChanged(sequenceId: String, step: Int, totalSteps: Int) {
+        hideNavigationBillboard()
         emit(
             mapOf(
                 "type" to "sequenceStep",
