@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'robot_channels.dart';
 import 'robot_controller.dart';
 import 'robot_event.dart';
+import 'robot_sequence.dart';
 
 /// Kotlin temi 브리지를 플랫폼 채널로 부르는 실기용 구현.
 class TemiRobotController implements RobotController {
@@ -27,22 +28,26 @@ class TemiRobotController implements RobotController {
       await _method.invokeMethod<bool>('isReady') ?? false;
 
   @override
-  Future<List<String>> getLocations() async =>
-      await _method.invokeListMethod<String>('getLocations') ?? const [];
+  Future<List<RobotSequence>> getSequences({required String tag}) async {
+    final raw =
+        await _method.invokeListMethod<Map<Object?, Object?>>('getSequences', {
+          'tags': [tag],
+        }) ??
+        const [];
+    // temi가 태그를 거르지 못하는 경우를 대비해 한 번 더 거른다.
+    return [
+      for (final map in raw)
+        if (RobotSequence.fromMap(map) case final s when s.tags.contains(tag))
+          s,
+    ];
+  }
 
   @override
-  Future<void> saveLocation(String key) =>
-      _method.invokeMethod('saveLocation', {'key': key});
+  Future<void> playSequence(String id) =>
+      _method.invokeMethod('playSequence', {'id': id});
 
   @override
-  Future<void> deleteLocation(String key) =>
-      _method.invokeMethod('deleteLocation', {'key': key});
-
-  @override
-  Future<void> goTo(String key) => _method.invokeMethod('goTo', {'key': key});
-
-  @override
-  Future<void> stopMovement() => _method.invokeMethod('stopMovement');
+  Future<void> stopSequence() => _method.invokeMethod('stopSequence');
 
   @override
   Future<void> speak(String text) =>
@@ -60,7 +65,8 @@ class TemiRobotController implements RobotController {
       _method.invokeMethod('finishConversation');
 
   @override
-  Future<void> exitApp() => _method.invokeMethod('exitApp');
+  Future<void> exitApp({bool resetHome = false}) =>
+      _method.invokeMethod('exitApp', {'resetHome': resetHome});
 
   @override
   Future<void> dispose() async {}

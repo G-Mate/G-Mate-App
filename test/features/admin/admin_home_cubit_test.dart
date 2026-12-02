@@ -10,6 +10,10 @@ void main() {
     await cubit.exitApp();
 
     expect(robot.exitCount, 1);
+    expect(robot.exitResetHomeCount, 0);
+    await cubit.exitApp(resetHome: true);
+    expect(robot.exitCount, 2);
+    expect(robot.exitResetHomeCount, 1);
     await cubit.close();
     await robot.dispose();
   });

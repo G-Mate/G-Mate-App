@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-/// temi `OnGoToLocationStatusChangedListener`의 이동 상태.
-enum GoToStatus { start, calculating, going, complete, abort, reposing }
+/// temi `OnSequencePlayStatusChangedListener`의 시퀀스 재생 상태.
+enum SequenceStatus { idle, preparing, playing, error }
 
 /// temi `TtsListener`의 음성 출력 상태.
 enum TtsStatus { started, completed, error, cancelled }
@@ -18,13 +18,18 @@ sealed class RobotEvent extends Equatable {
     switch (map['type']) {
       case 'robotReady':
         return RobotReadyChanged(isReady: map['isReady']! as bool);
-      case 'goToStatus':
-        final status = GoToStatus.values.asNameMap()[map['status']];
+      case 'sequenceStatus':
+        final status = SequenceStatus.values.asNameMap()[map['status']];
         if (status == null) return null;
-        return GoToStatusChanged(
-          location: map['location']! as String,
+        return SequenceStatusChanged(
+          sequenceId: map['id']! as String,
           status: status,
-          descriptionId: map['descriptionId'] as int?,
+        );
+      case 'sequenceStep':
+        return SequenceStepChanged(
+          sequenceId: map['id']! as String,
+          step: map['step']! as int,
+          totalSteps: map['totalSteps']! as int,
         );
       case 'ttsStatus':
         final status = TtsStatus.values.asNameMap()[map['status']];
@@ -36,10 +41,6 @@ sealed class RobotEvent extends Equatable {
         final status = ConversationStatus.values.asNameMap()[map['status']];
         if (status == null) return null;
         return ConversationStatusChanged(status);
-      case 'locationsUpdated':
-        return LocationsUpdated(
-          (map['locations']! as List<Object?>).cast<String>(),
-        );
     }
     return null;
   }
@@ -54,21 +55,31 @@ final class RobotReadyChanged extends RobotEvent {
   List<Object?> get props => [isReady];
 }
 
-final class GoToStatusChanged extends RobotEvent {
-  const GoToStatusChanged({
-    required this.location,
-    required this.status,
-    this.descriptionId,
-  });
+/// 시퀀스 재생 상태가 바뀜. 재생이 끝나면 [SequenceStatus.idle]이 온다.
+final class SequenceStatusChanged extends RobotEvent {
+  const SequenceStatusChanged({required this.sequenceId, required this.status});
 
-  final String location;
-  final GoToStatus status;
-
-  /// ABORT 등에서 temi가 넘겨주는 원인 코드.
-  final int? descriptionId;
+  final String sequenceId;
+  final SequenceStatus status;
 
   @override
-  List<Object?> get props => [location, status, descriptionId];
+  List<Object?> get props => [sequenceId, status];
+}
+
+/// 시퀀스가 [step]번째 단계로 넘어감 (1부터, 전체는 [totalSteps]).
+final class SequenceStepChanged extends RobotEvent {
+  const SequenceStepChanged({
+    required this.sequenceId,
+    required this.step,
+    required this.totalSteps,
+  });
+
+  final String sequenceId;
+  final int step;
+  final int totalSteps;
+
+  @override
+  List<Object?> get props => [sequenceId, step, totalSteps];
 }
 
 final class TtsStatusChanged extends RobotEvent {
@@ -79,15 +90,6 @@ final class TtsStatusChanged extends RobotEvent {
 
   @override
   List<Object?> get props => [text, status];
-}
-
-final class LocationsUpdated extends RobotEvent {
-  const LocationsUpdated(this.locations);
-
-  final List<String> locations;
-
-  @override
-  List<Object?> get props => [locations];
 }
 
 /// 방문객이 한 말을 알아들은 결과 (temi `AsrListener`).

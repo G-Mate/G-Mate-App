@@ -13,23 +13,6 @@ class AdminHomePage extends StatelessWidget {
   /// 묶음 이름과 그 안의 항목.
   static const groups = [
     (
-      title: '안내 내용',
-      items: [
-        (
-          icon: Icons.place_outlined,
-          title: '장소 관리',
-          description: '장소 정보와 안내 멘트, 로봇에 저장한 위치',
-          route: AppRoutes.adminPlaces,
-        ),
-        (
-          icon: Icons.flag_outlined,
-          title: '투어 관리',
-          description: '투어 코스와 들르는 순서',
-          route: AppRoutes.adminTours,
-        ),
-      ],
-    ),
-    (
       title: '로봇',
       items: [
         (
@@ -98,11 +81,22 @@ class AdminHomePage extends StatelessWidget {
             color: context.colors.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             clipBehavior: Clip.antiAlias,
-            child: _SettingRow(
-              icon: Icons.power_settings_new_rounded,
-              title: '앱 종료',
-              description: 'G-Mate를 닫고 temi 홈 화면으로 나가기',
-              onTap: () => _exit(context),
+            child: Column(
+              children: [
+                _SettingRow(
+                  icon: Icons.power_settings_new_rounded,
+                  title: '앱 종료',
+                  description: 'G-Mate를 닫고 temi 홈 화면으로 나가기',
+                  onTap: () => _exit(context),
+                ),
+                const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                _SettingRow(
+                  icon: Icons.home_outlined,
+                  title: '종료하고 홈 화면 되돌리기',
+                  description: '앱이 계속 다시 켜질 때, temi 홈 화면 지정을 기본으로 바꾸고 나가기',
+                  onTap: () => _exit(context, resetHome: true),
+                ),
+              ],
             ),
           ),
         ],
@@ -110,16 +104,18 @@ class AdminHomePage extends StatelessWidget {
     );
   }
 
-  Future<void> _exit(BuildContext context) async {
+  Future<void> _exit(BuildContext context, {bool resetHome = false}) async {
     final cubit = context.read<AdminHomeCubit>();
     final ok = await showGmConfirmDialog(
       context,
       title: 'G-Mate를 종료할까요?',
-      message: '안내가 멈추고 temi 홈 화면으로 나갑니다.',
+      message: resetHome
+          ? '안내가 멈추고, temi 홈 화면 지정이 기본으로 돌아가 G-Mate가 더 이상 홈에서 열리지 않습니다.'
+          : '안내가 멈추고 temi 홈 화면으로 나갑니다.',
       confirmLabel: '종료',
       cancelLabel: '취소',
     );
-    if (ok) await cubit.exitApp();
+    if (ok) await cubit.exitApp(resetHome: resetHome);
   }
 }
 

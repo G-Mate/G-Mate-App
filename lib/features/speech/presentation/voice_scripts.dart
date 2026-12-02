@@ -42,8 +42,7 @@ abstract final class VoiceScripts {
         '가고 싶은 장소 이름을 말씀하셔도 돼요.',
     commands: [
       const VoiceCommand(listCommand, ['장소 목록', '목록', '어디 있어']),
-      for (final p in places)
-        VoiceCommand('$placePrefix${p.key}', [p.name, ...p.keywords]),
+      for (final p in places) VoiceCommand('$placePrefix${p.key}', [p.name]),
     ],
   );
 
@@ -80,16 +79,12 @@ abstract final class VoiceScripts {
     ],
   );
 
-  static const listenCommand = 'listen';
   static const doneCommand = 'done';
 
-  /// 도착: 도착 멘트 뒤 기다렸다가 설명 듣기·마침 안내.
+  /// 도착: 시퀀스가 도착 멘트를 마친 뒤 기다렸다가 마침 안내.
   static const arrival = VoiceScript(
-    hint:
-        '설명을 들으시려면 설명 듣기, '
-        '처음 화면으로 가시려면 마침이라고 말씀해 주세요.',
+    hint: '처음 화면으로 가시려면 마침이라고 말씀해 주세요.',
     commands: [
-      VoiceCommand(listenCommand, ['설명 듣기', '설명', '들을래']),
       VoiceCommand(doneCommand, ['마침', '처음으로', '처음 화면', '괜찮아']),
     ],
   );
@@ -120,14 +115,9 @@ abstract final class VoiceScripts {
       '둘러볼 수 있는 코스는 ${tours.map((t) => t.name).join(', ')}이에요. '
       '원하시는 코스 이름을 말씀해 주세요.';
 
-  /// 코스 확인: 코스 이름, 들를 곳 수, 걸리는 시간 → 기다린 뒤 시작·취소 안내.
-  static VoiceScript tourConfirm(Tour tour, List<String> stops) => VoiceScript(
-    intro: [
-      VoiceLine(
-        '${tour.name}. ${stops.join(', ')}의 ${stops.length}곳을 둘러봐요. '
-        '${tour.durationLabel} 걸려요. 투어를 시작할까요?',
-      ),
-    ],
+  /// 코스 확인: 코스 이름과 소개 → 기다린 뒤 시작·취소 안내.
+  static VoiceScript tourConfirm(Tour tour) => VoiceScript(
+    intro: [VoiceLine('${tour.name}. 이 코스로 투어를 시작할까요?')],
     hint:
         '투어를 시작하시려면 투어 시작, '
         '다른 코스를 보시려면 다른 코스라고 말씀해 주세요.',
@@ -137,11 +127,7 @@ abstract final class VoiceScripts {
     ],
   );
 
-  static const nextCommand = 'next';
-  static const replayCommand = 'replay';
-
-  /// 투어 중 다음 곳으로 이동할 때: 출발 멘트 뒤에 '투어 중지'로 멈출 수 있다고
-  /// 알리고 듣는다.
+  /// 투어 시작: 시작하면 '투어 중지'로 멈출 수 있다고 알리고 듣는다.
   static const tourMoving = VoiceScript(
     hint: '투어를 멈추고 싶으시면 언제든 투어 중지라고 말씀해 주세요.',
     waitBeforeHint: Duration.zero,
@@ -151,25 +137,7 @@ abstract final class VoiceScripts {
     ],
   );
 
-  /// 투어 중 한 곳의 설명을 다 읽은 뒤: 다음 장소·다시 듣기·투어 중지 안내.
-  /// 마지막 곳이면 다음 장소 대신 투어 마치기다.
-  static VoiceScript tourExplained({required bool isLastStop}) => VoiceScript(
-    hint: isLastStop
-        ? '투어를 마치시려면 투어 마치기, 설명을 다시 들으시려면 다시 듣기라고 '
-              '말씀해 주세요.'
-        : '다음 장소로 가시려면 다음 장소, 설명을 다시 들으시려면 다시 듣기, '
-              '투어를 멈추시려면 투어 중지라고 말씀해 주세요.',
-    commands: [
-      VoiceCommand(
-        nextCommand,
-        isLastStop ? const ['투어 마치기', '마치기', '끝'] : const ['다음 장소', '다음'],
-      ),
-      const VoiceCommand(replayCommand, ['다시 듣기', '다시']),
-      const VoiceCommand(stopCommand, ['투어 중지', '투어 그만', '중지']),
-    ],
-  );
-
-  /// 투어 끝: 마침 멘트(투어가 읽음) 뒤 기다렸다가 다른 코스·처음으로 안내.
+  /// 투어 끝: 마침 멘트(시퀀스가 들려 줌) 뒤 기다렸다가 다른 코스·처음으로 안내.
   static const tourDone = VoiceScript(
     hint:
         '다른 코스를 보시려면 다른 코스, '

@@ -13,15 +13,15 @@ class FloorMap extends StatelessWidget {
   const FloorMap({
     super.key,
     required this.destination,
-    required this.destinationKey,
+    this.destinationKey,
     required this.progress,
     this.fromKey,
   });
 
   final String destination;
 
-  /// 목적지 장소 키 ([GmFloorPlan.destinationKey]).
-  final String destinationKey;
+  /// 목적지 평면도 방 키 ([GmFloorPlan.destinationKey]). 평면도에 없는 곳이면 null.
+  final String? destinationKey;
 
   /// 출발 장소 키. 없으면 충전 위치에서 출발한다.
   final String? fromKey;

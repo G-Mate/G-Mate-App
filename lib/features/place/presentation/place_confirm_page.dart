@@ -9,13 +9,12 @@ import 'bloc/place_detail_cubit.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
-import 'place_icons.dart';
 import 'place_not_found.dart';
 
 /// 길 찾기 - 장소 확인. 고른 장소가 맞는지 보고 안내를 시작한다.
 ///
 /// 왼쪽 패널 오른쪽 아래에 가장자리가 흐려지는 평면도 미리보기를 두고,
-/// 오른쪽에는 사진(없으면 아이콘 그림)과 설명을 담은 카드를 둔다. 설명이
+/// 오른쪽에는 아이콘 그림과 설명을 담은 카드를 둔다. 설명이
 /// 길어 스크롤하면 사진 칸이 줄어든다.
 class PlaceConfirmPage extends StatelessWidget {
   const PlaceConfirmPage({super.key});
@@ -91,7 +90,7 @@ class _ContentState extends State<_Content> {
       child: GmSplitLayout(
         hero: GmHeroPanel(
           top: GmHeroBackButton(onPressed: _back),
-          overline: place.meta,
+          overline: place.meta.isEmpty ? '장소 안내' : place.meta,
           title: place.name,
           subtitle: '이곳으로 안내할까요?',
           footer: Align(
@@ -104,7 +103,7 @@ class _ContentState extends State<_Content> {
                 child: GmFloorPlanTour(
                   key: _tourKey,
                   destination: place.name,
-                  destinationKey: place.key,
+                  destinationKey: place.mapKey,
                 ),
               ),
             ),
@@ -146,7 +145,7 @@ class _ContentState extends State<_Content> {
   }
 }
 
-/// 사진(없으면 아이콘 그림) + 설명 카드. 설명을 스크롤하면 사진 칸이
+/// 아이콘 그림 + 설명 카드. 설명을 스크롤하면 그림 칸이
 /// [_minImageExtent]까지 줄어든다.
 class _PlaceIntro extends StatelessWidget {
   const _PlaceIntro({required this.place});
@@ -174,18 +173,17 @@ class _PlaceIntro extends StatelessWidget {
                   delegate: _ImageHeader(
                     maxExtent: maxImage,
                     minExtent: _minImageExtent,
-                    child: switch (placeImage(place)) {
-                      final image? => Image(image: image, fit: BoxFit.cover),
-                      null => GmPlaceArt(icon: placeIcon(place)),
-                    },
+                    child: GmPhoto(url: place.imageUrl),
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  sliver: SliverToBoxAdapter(
-                    child: Text(place.summary, style: text.bodyLarge),
+                // 센터에 설명이 없으면 글을 만들어 보이지 않는다.
+                if (place.description.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    sliver: SliverToBoxAdapter(
+                      child: Text(place.description, style: text.bodyLarge),
+                    ),
                   ),
-                ),
               ],
             );
           },

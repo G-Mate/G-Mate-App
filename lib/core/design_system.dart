@@ -17,7 +17,7 @@ export 'widgets/gm_empty_state.dart';
 export 'widgets/gm_floor_plan.dart';
 export 'widgets/gm_hero_panel.dart';
 export 'widgets/gm_icon.dart';
-export 'widgets/gm_place_art.dart';
+export 'widgets/gm_photo.dart';
 export 'widgets/gm_scaffold.dart';
 export 'widgets/gm_search_field.dart';
 export 'widgets/gm_stat.dart';

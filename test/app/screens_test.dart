@@ -8,23 +8,18 @@ void main() {
   final screens = {
     '홈': AppRoutes.home,
     '장소 선택': AppRoutes.placeSelect,
-    '장소 확인': AppRoutes.placeConfirm('principal_office'),
-    '이동 중': AppRoutes.guiding('principal_office'),
-    '도착·설명': AppRoutes.arrival('principal_office'),
+    '장소 확인': AppRoutes.placeConfirm('seq-principal'),
+    '이동 중': AppRoutes.guiding('seq-principal'),
+    '도착': AppRoutes.arrival('seq-principal'),
     '관리 모드 PIN': AppRoutes.adminPin,
     '관리 모드 메인': AppRoutes.adminHome,
-    '장소 관리': AppRoutes.adminPlaces,
-    '장소 편집': AppRoutes.adminPlaceEdit('principal_office'),
     '음성 설정': AppRoutes.adminTts,
     'PIN 변경': AppRoutes.adminPinChange,
-    '투어 관리': AppRoutes.adminTours,
-    '코스 편집': AppRoutes.adminTourEdit('full_tour'),
-    '새 코스': AppRoutes.adminTourNew,
     '학교 개요': AppRoutes.schoolOverview,
     '투어 코스 선택': AppRoutes.tourSelect,
-    '투어 코스 확인': AppRoutes.tourConfirm('full_tour'),
-    '투어 진행': AppRoutes.tourRun('full_tour'),
-    '투어 끝': AppRoutes.tourDone('full_tour'),
+    '투어 코스 확인': AppRoutes.tourConfirm('seq-first-visit'),
+    '투어 진행': AppRoutes.tourRun('seq-first-visit'),
+    '투어 끝': AppRoutes.tourDone('seq-first-visit'),
   };
 
   for (final MapEntry(key: name, value: path) in screens.entries) {
@@ -38,7 +33,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // 남은 로봇 타이머를 끝낸다.
-      await robot.stopMovement();
+      await robot.stopSequence();
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
     });

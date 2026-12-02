@@ -73,7 +73,7 @@ class GuidingPage extends StatelessWidget {
               type: failed ? GmStatusType.warning : GmStatusType.success,
               onDark: true,
             ),
-            overline: '${Korean.withRo(place.meta)} 가는 중',
+            overline: '장소 안내',
             title: failed
                 ? '${Korean.withRo(place.name)}\n가지 못했어요'
                 : '${Korean.withRo(place.name)}\n안내하고 있어요',
@@ -96,7 +96,7 @@ class GuidingPage extends StatelessWidget {
                       ),
                     ],
                   )
-                // 도착했는데 로봇이 완료를 못 알리면 [안내 완료]로 직접 넘긴다.
+                // 끝났는데 temi가 알리지 못하면 [안내 완료]로 직접 넘긴다.
                 : Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
@@ -123,7 +123,7 @@ class GuidingPage extends StatelessWidget {
           ),
           child: FloorMap(
             destination: place.name,
-            destinationKey: place.key,
+            destinationKey: place.mapKey,
             progress: state.progress,
           ),
         );

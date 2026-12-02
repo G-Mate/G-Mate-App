@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/robot/robot_channels.dart';
 import 'package:g_mate/core/robot/robot_event.dart';
+import 'package:g_mate/core/robot/robot_sequence.dart';
 import 'package:g_mate/core/robot/temi_robot_controller.dart';
 
 void main() {
@@ -17,7 +18,23 @@ void main() {
       calls.add(call);
       return switch (call.method) {
         'isReady' => true,
-        'getLocations' => ['home_base', 'science_lab'],
+        'getSequences' => [
+          {
+            'id': 'seq-1',
+            'name': '과학실',
+            'description': '실험실',
+            'tags': ['이동', '1층'],
+            'numberOfSteps': 3,
+            'imageUrl': 'https://example.com/a.png',
+          },
+          {
+            'id': 'seq-2',
+            'name': '다른 시퀀스',
+            'description': '',
+            'tags': ['기타'],
+            'numberOfSteps': 1,
+          },
+        ],
         _ => null,
       };
     });
@@ -29,40 +46,58 @@ void main() {
     final robot = TemiRobotController();
 
     expect(await robot.isReady(), isTrue);
-    expect(await robot.getLocations(), ['home_base', 'science_lab']);
-    await robot.goTo('science_lab');
-    await robot.stopMovement();
+    await robot.playSequence('seq-1');
+    await robot.stopSequence();
     await robot.speak('안녕하세요');
-    await robot.saveLocation('music_room');
-    await robot.deleteLocation('music_room');
 
     expect(calls.map((c) => [c.method, c.arguments]), [
       ['isReady', null],
-      ['getLocations', null],
       [
-        'goTo',
-        {'key': 'science_lab'},
+        'playSequence',
+        {'id': 'seq-1'},
       ],
-      ['stopMovement', null],
+      ['stopSequence', null],
       [
         'speak',
         {'text': '안녕하세요'},
       ],
-      [
-        'saveLocation',
-        {'key': 'music_room'},
-      ],
-      [
-        'deleteLocation',
-        {'key': 'music_room'},
-      ],
     ]);
+  });
+
+  test('시퀀스 목록은 태그가 맞는 것만 돌려준다', () async {
+    final sequences = await TemiRobotController().getSequences(tag: '이동');
+
+    expect(sequences, const [
+      RobotSequence(
+        id: 'seq-1',
+        name: '과학실',
+        description: '실험실',
+        tags: ['이동', '1층'],
+        stepCount: 3,
+        imageUrl: 'https://example.com/a.png',
+      ),
+    ]);
+    expect(calls.single.method, 'getSequences');
+    expect(calls.single.arguments, {
+      'tags': ['이동'],
+    });
   });
 
   test('앱 종료는 exitApp 명령으로 Kotlin에 보낸다', () async {
     await TemiRobotController().exitApp();
 
-    expect(calls.map((c) => c.method), ['exitApp']);
+    await TemiRobotController().exitApp(resetHome: true);
+
+    expect(calls.map((c) => [c.method, c.arguments]), [
+      [
+        'exitApp',
+        {'resetHome': false},
+      ],
+      [
+        'exitApp',
+        {'resetHome': true},
+      ],
+    ]);
   });
 
   test('준비 전 명령은 Kotlin의 NOT_READY 오류를 그대로 알린다', () async {
@@ -71,7 +106,7 @@ void main() {
     });
 
     expect(
-      TemiRobotController().goTo('science_lab'),
+      TemiRobotController().playSequence('seq-1'),
       throwsA(
         isA<PlatformException>().having((e) => e.code, 'code', 'NOT_READY'),
       ),
@@ -82,12 +117,7 @@ void main() {
     const codec = StandardMethodCodec();
     final raw = <Map<String, Object?>>[
       {'type': 'robotReady', 'isReady': true},
-      {
-        'type': 'goToStatus',
-        'location': 'science_lab',
-        'status': 'complete',
-        'descriptionId': 0,
-      },
+      {'type': 'sequenceStatus', 'id': 'seq-1', 'status': 'idle'},
       {'type': 'unknown'},
       {'type': 'ttsStatus', 'text': '도착했어요', 'status': 'completed'},
     ];
@@ -112,11 +142,7 @@ void main() {
 
     expect(events, const [
       RobotReadyChanged(isReady: true),
-      GoToStatusChanged(
-        location: 'science_lab',
-        status: GoToStatus.complete,
-        descriptionId: 0,
-      ),
+      SequenceStatusChanged(sequenceId: 'seq-1', status: SequenceStatus.idle),
       TtsStatusChanged(text: '도착했어요', status: TtsStatus.completed),
     ]);
   });

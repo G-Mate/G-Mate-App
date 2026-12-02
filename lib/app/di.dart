@@ -5,18 +5,14 @@ import '../core/database/app_database.dart';
 import '../core/robot/fake_robot_controller.dart';
 import '../core/robot/robot_controller.dart';
 import '../core/robot/temi_robot_controller.dart';
-import '../features/admin/data/gallery_place_image_picker.dart';
 import '../features/admin/data/secure_admin_pin_repository.dart';
 import '../features/admin/domain/admin_pin_repository.dart';
-import '../features/admin/domain/place_image_picker.dart';
-import '../features/place/data/drift_place_repository.dart';
-import '../features/place/data/seed_places.dart';
+import '../features/place/data/sequence_place_repository.dart';
 import '../features/place/domain/place_repository.dart';
 import '../features/speech/data/drift_speech_settings_repository.dart';
 import '../features/speech/domain/speech_settings_repository.dart';
-import '../features/tour/data/drift_tour_repository.dart';
+import '../features/tour/data/sequence_tour_repository.dart';
 import '../features/tour/domain/tour_repository.dart';
-import 'database_seed.dart';
 
 final getIt = GetIt.instance;
 
@@ -30,33 +26,21 @@ const _databaseName = 'g_mate';
 void configureDependencies() {
   getIt
     ..registerLazySingleton<RobotController>(
-      // Fake는 처음 장소 중 마지막 하나만 빼고 로봇에 저장된 것으로 둔다.
-      // 장소 관리 화면에서 '로봇에 없음' 상태를 볼 수 있게 하려는 것.
-      () => useFakeRobot
-          ? FakeRobotController(
-              initialLocations: [
-                temiHomeBase,
-                for (final p in seedPlaces.take(seedPlaces.length - 1)) p.key,
-              ],
-            )
-          : TemiRobotController(),
+      () => useFakeRobot ? FakeRobotController() : TemiRobotController(),
       dispose: (robot) => robot.dispose(),
     )
     ..registerLazySingleton<AppDatabase>(
-      // 실기에서는 장소를 temi 지도에서 가져오므로 예시 장소·코스를 넣지 않는다.
-      () => AppDatabase(
-        driftDatabase(name: _databaseName),
-        seed: useFakeRobot ? seedDatabase : null,
-      ),
+      () => AppDatabase(driftDatabase(name: _databaseName)),
       dispose: (db) => db.close(),
     )
     ..registerLazySingleton<PlaceRepository>(
-      () => DriftPlaceRepository(getIt()),
+      () => SequencePlaceRepository(getIt()),
     )
     ..registerLazySingleton<SpeechSettingsRepository>(
       () => DriftSpeechSettingsRepository(getIt()),
     )
     ..registerLazySingleton<AdminPinRepository>(SecureAdminPinRepository.new)
-    ..registerLazySingleton<PlaceImagePicker>(GalleryPlaceImagePicker.new)
-    ..registerLazySingleton<TourRepository>(() => DriftTourRepository(getIt()));
+    ..registerLazySingleton<TourRepository>(
+      () => SequenceTourRepository(getIt()),
+    );
 }

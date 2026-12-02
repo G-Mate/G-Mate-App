@@ -32,7 +32,7 @@ void main() {
     await hearCommand(tester, robot, '장소 목록');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(spoken.last, startsWith('갈 수 있는 곳은 행정실, 교무실'));
+    expect(spoken.last, startsWith('갈 수 있는 곳은 교장실, 보건실'));
 
     await hearCommand(tester, robot, '교장실로 가 줘');
     await tester.pump();
@@ -70,7 +70,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
-    await tester.tap(find.text('행정실'));
+    await tester.tap(find.text('보건실'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('이곳으로 안내할까요?'), findsOneWidget);

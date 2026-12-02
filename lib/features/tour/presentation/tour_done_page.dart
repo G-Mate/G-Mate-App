@@ -4,26 +4,25 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
-import '../../place/presentation/place_icons.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
 import '../../speech/presentation/widgets/idle_home_timer.dart';
-import '../domain/tour.dart';
 import 'bloc/tour_detail_cubit.dart';
 import 'tour_widgets.dart';
 
-/// 학교 투어 - 끝. 둘러본 곳을 한눈에 보여 주고 처음으로 돌아간다.
+/// 학교 투어 - 끝. 마쳤음을 알리고 처음으로 돌아간다.
 class TourDonePage extends StatelessWidget {
   const TourDonePage({super.key});
 
   /// 버튼 줄의 [다른 코스 보기] : [처음으로] 너비 비율.
   static const _otherFlex = 3;
   static const _homeFlex = 7;
+  static const _doneIconSize = 120.0;
 
   @override
   Widget build(BuildContext context) {
-    // 마침 멘트는 투어가 읽었으니, 기다렸다가 다른 코스·처음으로만 안내한다.
+    // 마침 멘트는 시퀀스가 들려 주었으니, 기다렸다가 다른 코스·처음으로만 안내한다.
     return VoiceGuideScope(
       onCommand: (context, command) {
         if (command == VoiceScripts.cancelCommand) {
@@ -59,18 +58,21 @@ class TourDonePage extends StatelessWidget {
             title: '둘러봐 주셔서\n고마워요',
             subtitle: '궁금한 곳은 길 찾기로 다시 가 볼 수 있어요',
             footer: GmStatRow(
-              stats: [
-                GmStat(value: '${state.visits.length}곳', label: '둘러본 곳'),
-                GmStat(value: tour.durationLabel, label: '코스 시간'),
-              ],
+              stats: [GmStat(value: '${tour.stepCount}단계', label: '마친 코스')],
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              GmOverline('둘러본 곳', color: context.appColors.textSecondary),
-              const SizedBox(height: AppSpacing.lg),
-              Expanded(child: _VisitedGrid(visits: state.visits)),
+              Expanded(
+                child: Center(
+                  child: Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: _doneIconSize,
+                    color: context.appColors.success,
+                  ),
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [
@@ -95,71 +97,6 @@ class TourDonePage extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// 둘러본 곳을 두 줄로 나란히 놓은 작은 카드들.
-class _VisitedGrid extends StatelessWidget {
-  const _VisitedGrid({required this.visits});
-
-  final List<TourVisit> visits;
-
-  static const _columns = 2;
-  static const _tileExtent = 96.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final semantic = context.appColors;
-    final text = context.textStyles;
-    return GridView.builder(
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _columns,
-        mainAxisSpacing: AppSpacing.md,
-        crossAxisSpacing: AppSpacing.md,
-        mainAxisExtent: _tileExtent,
-      ),
-      itemCount: visits.length,
-      itemBuilder: (context, i) {
-        final place = visits[i].place;
-        return GmCard(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Row(
-            children: [
-              GmIcon(
-                placeIcon(place),
-                size: AppSize.iconMd,
-                color: semantic.textSecondary,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      place.name,
-                      style: text.titleMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      place.meta,
-                      style: text.bodySmall?.copyWith(
-                        color: semantic.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.check_rounded,
-                size: AppSize.iconSm,
-                color: semantic.success,
               ),
             ],
           ),

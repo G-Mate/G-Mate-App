@@ -11,6 +11,7 @@ class TourSelectCubit extends Cubit<TourSelectState> {
   final TourRepository _tours;
 
   Future<void> load() async {
+    emit(const TourSelectState());
     emit(TourSelectState(isLoading: false, tours: await _tours.getTours()));
   }
 }

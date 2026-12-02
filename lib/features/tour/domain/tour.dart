@@ -1,91 +1,42 @@
 import 'package:equatable/equatable.dart';
 
-import '../../place/domain/place.dart';
+import '../../../core/robot/robot_sequence.dart';
 
-/// 투어 코스에서 들르는 곳 하나. 설명은 장소 편집의 설명을 그대로 읽는다.
-class TourStop extends Equatable {
-  const TourStop({required this.placeKey});
-
-  /// 들를 장소의 키 ([Place.key]).
-  final String placeKey;
-
-  @override
-  List<Object?> get props => [placeKey];
-}
-
-/// 정해진 순서로 여러 곳을 들르는 학교 투어 코스.
+/// 여러 곳을 돌며 설명하는 학교 투어. 센터에서 만든 "투어" 시퀀스 하나다.
+///
+/// 들르는 곳과 순서, 설명은 시퀀스가 정하므로 앱은 이름·설명·단계 수만 안다.
 class Tour extends Equatable {
   const Tour({
     required this.key,
     required this.name,
-    required this.description,
-    required this.duration,
-    required this.stops,
-    this.imagePath,
+    this.description = '',
+    this.stepCount = 0,
+    this.imageUrl,
   });
 
-  /// 관리 모드에서 고를 수 있는 걸리는 시간 범위와 칸 (분).
-  static const minDuration = Duration(minutes: 5);
-  static const maxDuration = Duration(minutes: 60);
-  static const durationStep = Duration(minutes: 5);
+  factory Tour.fromSequence(RobotSequence sequence) => Tour(
+    key: sequence.id,
+    name: sequence.name,
+    description: sequence.description,
+    stepCount: sequence.stepCount,
+    imageUrl: sequence.imageUrl,
+  );
 
-  /// 새로 만든 코스의 걸리는 시간.
-  static const defaultDuration = Duration(minutes: 10);
-
+  /// 시퀀스 id. 경로와 재생에 쓴다.
   final String key;
 
   /// 화면에 보이는 코스 이름 (예: '첫 방문 코스').
   final String name;
 
-  /// 코스를 한 줄로 소개하는 글.
+  /// 코스를 소개하는 글.
   final String description;
 
-  /// 코스를 다 도는 데 걸리는 어림 시간.
-  final Duration duration;
-  final List<TourStop> stops;
+  /// 시퀀스 단계 수. 진행 표시의 전체 칸이다.
+  final int stepCount;
 
-  /// 코스 대표 사진 파일 경로. 없으면 화면은 아이콘 그림을 쓴다.
-  final String? imagePath;
-
-  /// 화면에 보이는 걸리는 시간 (예: '약 15분').
-  String get durationLabel => '약 ${duration.inMinutes}분';
-
-  Tour copyWith({
-    String? name,
-    String? description,
-    Duration? duration,
-    List<TourStop>? stops,
-    String? imagePath,
-    bool clearImage = false,
-  }) => Tour(
-    key: key,
-    name: name ?? this.name,
-    description: description ?? this.description,
-    duration: duration ?? this.duration,
-    stops: stops ?? this.stops,
-    imagePath: clearImage ? null : imagePath ?? this.imagePath,
-  );
+  /// 센터에서 등록한 대표 이미지 주소. 없으면 화면은 아이콘 그림을 쓴다.
+  final String? imageUrl;
 
   @override
-  List<Object?> get props => [
-    key,
-    name,
-    description,
-    duration,
-    stops,
-    imagePath,
-  ];
-}
-
-/// 장소 정보를 붙인 들를 곳. 화면과 투어 진행은 이 값을 쓴다.
-class TourVisit extends Equatable {
-  const TourVisit({required this.place, required this.lines});
-
-  final Place place;
-
-  /// 도착해서 읽을 설명. 한 줄이 한 페이지다.
-  final List<String> lines;
-
-  @override
-  List<Object?> get props => [place, lines];
+  List<Object?> get props => [key, name, description, stepCount, imageUrl];
 }

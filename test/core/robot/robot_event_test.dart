@@ -2,21 +2,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/robot/robot_event.dart';
 
 void main() {
-  test('채널 Map을 이동 상태 이벤트로 바꾼다', () {
-    final event = RobotEvent.fromMap({
-      'type': 'goToStatus',
-      'location': 'science_lab',
-      'status': 'abort',
-      'descriptionId': 1006,
-    });
-
+  test('채널 Map을 시퀀스 상태·단계 이벤트로 바꾼다', () {
     expect(
-      event,
-      const GoToStatusChanged(
-        location: 'science_lab',
-        status: GoToStatus.abort,
-        descriptionId: 1006,
+      RobotEvent.fromMap({
+        'type': 'sequenceStatus',
+        'id': 'seq-1',
+        'status': 'idle',
+      }),
+      const SequenceStatusChanged(
+        sequenceId: 'seq-1',
+        status: SequenceStatus.idle,
       ),
+    );
+    expect(
+      RobotEvent.fromMap({
+        'type': 'sequenceStep',
+        'id': 'seq-1',
+        'step': 2,
+        'totalSteps': 5,
+      }),
+      const SequenceStepChanged(sequenceId: 'seq-1', step: 2, totalSteps: 5),
     );
   });
 

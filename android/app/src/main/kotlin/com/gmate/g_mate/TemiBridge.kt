@@ -5,10 +5,13 @@ import android.os.Looper
 import com.robotemi.sdk.Robot
 import com.robotemi.sdk.SttLanguage
 import com.robotemi.sdk.TtsRequest
+import com.robotemi.sdk.constants.HomeScreenMode
+import com.robotemi.sdk.constants.SequenceCommand
 import com.robotemi.sdk.listeners.OnConversationStatusChangedListener
-import com.robotemi.sdk.listeners.OnGoToLocationStatusChangedListener
-import com.robotemi.sdk.listeners.OnLocationsUpdatedListener
 import com.robotemi.sdk.listeners.OnRobotReadyListener
+import com.robotemi.sdk.permission.OnRequestPermissionResultListener
+import com.robotemi.sdk.permission.Permission
+import com.robotemi.sdk.sequence.OnSequencePlayStatusChangedListener
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -29,9 +32,9 @@ class TemiBridge(
     MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler,
     OnRobotReadyListener,
-    OnGoToLocationStatusChangedListener,
-    OnLocationsUpdatedListener,
     OnConversationStatusChangedListener,
+    OnSequencePlayStatusChangedListener,
+    OnRequestPermissionResultListener,
     Robot.AsrListener,
     Robot.TtsListener {
 
@@ -52,21 +55,21 @@ class TemiBridge(
     /** 화면이 보일 때(Activity onStart) temi 리스너를 붙인다. */
     fun attach() {
         robot.addOnRobotReadyListener(this)
-        robot.addOnGoToLocationStatusChangedListener(this)
-        robot.addOnLocationsUpdatedListener(this)
         robot.addTtsListener(this)
         robot.addAsrListener(this)
         robot.addOnConversationStatusChangedListener(this)
+        robot.addOnSequencePlayStatusChangedListener(this)
+        robot.addOnRequestPermissionResultListener(this)
     }
 
     /** 화면이 가려질 때(Activity onStop) temi 리스너를 뗀다. */
     fun detach() {
         robot.removeOnRobotReadyListener(this)
-        robot.removeOnGoToLocationStatusChangedListener(this)
-        robot.removeOnLocationsUpdateListener(this)
         robot.removeTtsListener(this)
         robot.removeAsrListener(this)
         robot.removeOnConversationStatusChangedListener(this)
+        robot.removeOnSequencePlayStatusChangedListener(this)
+        robot.removeOnRequestPermissionResultListener(this)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -79,17 +82,6 @@ class TemiBridge(
             return
         }
         when (call.method) {
-            "getLocations" -> result.success(robot.locations)
-            "saveLocation" -> result.success(robot.saveLocation(call.requireKey()))
-            "deleteLocation" -> result.success(robot.deleteLocation(call.requireKey()))
-            "goTo" -> {
-                robot.goTo(call.requireKey())
-                result.success(null)
-            }
-            "stopMovement" -> {
-                robot.stopMovement()
-                result.success(null)
-            }
             "speak" -> {
                 val text = call.argument<String>("text")
                 if (text == null) {
@@ -116,12 +108,69 @@ class TemiBridge(
                 // 키오스크를 풀지 않고 닫으면 temi가 홈 대신 이 앱을 곧바로 다시 연다.
                 try {
                     robot.showTopBar()
-                    robot.setKioskModeOn(false)
+                    if (call.argument<Boolean>("resetHome") == true) {
+                        // 홈 지정까지 풀지 않으면 닫아도 temi 홈이 이 앱을 다시 연다.
+                        robot.setKioskModeOn(false, HomeScreenMode.DEFAULT)
+                    } else {
+                        robot.setKioskModeOn(false)
+                    }
                 } catch (t: Throwable) {
                     android.util.Log.w("GMate", "키오스크 해제 실패: ${t.javaClass.simpleName}: ${t.message}")
                 }
                 result.success(null)
                 mainHandler.post(onExitRequested)
+            }
+            "getSequences" -> {
+                val tags = call.argument<List<String>>("tags") ?: emptyList()
+                // 권한이 없으면 요청만 하고 빈 목록을 돌려준다 (허용 뒤 다시 불러오면 나온다).
+                if (!requestSequencePermission()) {
+                    result.success(emptyList<Map<String, Any?>>())
+                    return
+                }
+                // 이미지 주소를 받을 때 네트워크를 쓸 수 있어 메인 스레드를 막지 않게 따로 돌린다.
+                Thread {
+                    val response: Any = try {
+                        // SDK가 태그로 거른 결과가 기기마다 다를 수 있어 전부 받아 태그가 겹치는 것만 담는다.
+                        val all = robot.getAllSequences() ?: emptyList()
+                        val sequences = all.filter { s -> tags.isEmpty() || s.tags.any { it in tags } }
+                        android.util.Log.i("GMate", "시퀀스 전체 ${all.size}개, 태그 $tags 일치 ${sequences.size}개")
+                        val urls = signedImageUrls(sequences.mapNotNull { it.imageKey?.takeIf { k -> k.isNotBlank() } })
+                        sequences.map {
+                            mapOf(
+                                "id" to it.id,
+                                "name" to it.name,
+                                "description" to it.description,
+                                "tags" to it.tags,
+                                "numberOfSteps" to it.numberOfSteps,
+                                "imageUrl" to it.imageKey?.let { k -> urls[k] },
+                            )
+                        }
+                    } catch (t: Throwable) {
+                        android.util.Log.w("GMate", "시퀀스 읽기 실패: ${t.javaClass.simpleName}: ${t.message}")
+                        t
+                    }
+                    mainHandler.post {
+                        if (response is Throwable) {
+                            result.error("SEQUENCES_FAILED", response.message, null)
+                        } else {
+                            result.success(response)
+                        }
+                    }
+                }.start()
+            }
+            "playSequence" -> {
+                val id = call.argument<String>("id")
+                if (id == null) {
+                    result.error(BAD_ARGUMENT, "id가 없습니다", null)
+                    return
+                }
+                // withoutUI=true: temi의 시퀀스 재생 화면을 띄우지 않고 앱 화면을 그대로 둔다.
+                robot.playSequence(id, true)
+                result.success(null)
+            }
+            "stopSequence" -> {
+                robot.controlSequence(SequenceCommand.STOP)
+                result.success(null)
             }
             "finishConversation" -> {
                 robot.finishConversation()
@@ -143,8 +192,42 @@ class TemiBridge(
 
     override fun onRobotReady(isReady: Boolean) {
         this.isReady = isReady
-        if (isReady) becomeKioskApp()
+        if (isReady) {
+            becomeKioskApp()
+            requestSequencePermission()
+        }
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
+    }
+
+    /**
+     * 시퀀스를 읽고 재생하려면 temi의 SEQUENCE 권한이 필요하다. 권한이 없으면
+     * `getAllSequences`가 빈 목록을 돌려주므로, 없을 때 temi 화면에 허용 요청을 띄운다.
+     */
+    private fun requestSequencePermission(): Boolean {
+        return try {
+            val granted = robot.checkSelfPermission(Permission.SEQUENCE) == Permission.GRANTED
+            if (!granted) robot.requestPermissions(listOf(Permission.SEQUENCE), SEQUENCE_PERMISSION_REQUEST)
+            android.util.Log.i("GMate", "시퀀스 권한 허용=$granted")
+            granted
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "시퀀스 권한 확인 실패: ${t.javaClass.simpleName}: ${t.message}")
+            false
+        }
+    }
+
+    /** 이미지 키를 센터가 서명한 주소로 바꾼다. 네트워크가 없거나 실패하면 빈 맵(화면은 아이콘 그림을 씀). */
+    private fun signedImageUrls(keys: List<String>): Map<String, String> {
+        if (keys.isEmpty()) return emptyMap()
+        return try {
+            robot.getSignedUrlByMediaKey(keys).associate { it.first to it.second }
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "이미지 주소 받기 실패: ${t.javaClass.simpleName}: ${t.message}")
+            emptyMap()
+        }
+    }
+
+    override fun onRequestPermissionResult(permission: Permission, grantResult: Int, requestCode: Int) {
+        android.util.Log.i("GMate", "권한 결과 $permission=${if (grantResult == Permission.GRANTED) "허용" else "거부"}")
     }
 
     /**
@@ -167,28 +250,6 @@ class TemiBridge(
         } catch (t: Throwable) {
             android.util.Log.w("GMate", "키오스크 설정 실패: ${t.javaClass.simpleName}: ${t.message}")
         }
-    }
-
-    override fun onGoToLocationStatusChanged(
-        location: String,
-        status: String,
-        descriptionId: Int,
-        description: String,
-    ) {
-        // temi 상태 문자열(start, calculating, going, complete, abort, reposing)은
-        // Dart GoToStatus 이름과 같다.
-        emit(
-            mapOf(
-                "type" to "goToStatus",
-                "location" to location,
-                "status" to status,
-                "descriptionId" to descriptionId,
-            ),
-        )
-    }
-
-    override fun onLocationsUpdated(locations: List<String>) {
-        emit(mapOf("type" to "locationsUpdated", "locations" to locations))
     }
 
     override fun onTtsStatusChanged(ttsRequest: TtsRequest) {
@@ -219,6 +280,46 @@ class TemiBridge(
         emit(mapOf("type" to "conversationStatus", "status" to name))
     }
 
+    /**
+     * 시퀀스의 이동 단계가 시작될 때 temi가 덮어 띄우는 "가는 중입니다" 화면을 다시 끈다.
+     * 키오스크가 될 때 한 번 껐어도 이동마다 다시 뜰 수 있어서 재생 상태·단계가 바뀔 때마다 끈다.
+     */
+    private fun hideNavigationBillboard() {
+        try {
+            robot.toggleNavigationBillboard(false)
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "이동 안내 화면 끄기 실패: ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
+    override fun onSequencePlayStatusChanged(status: Int, sequenceId: String?) {
+        val name = when (status) {
+            OnSequencePlayStatusChangedListener.IDLE -> "idle"
+            OnSequencePlayStatusChangedListener.PREPARING -> "preparing"
+            OnSequencePlayStatusChangedListener.PLAYING -> "playing"
+            OnSequencePlayStatusChangedListener.ERROR -> "error"
+            else -> return
+        }
+        if (status == OnSequencePlayStatusChangedListener.PREPARING ||
+            status == OnSequencePlayStatusChangedListener.PLAYING
+        ) {
+            hideNavigationBillboard()
+        }
+        emit(mapOf("type" to "sequenceStatus", "id" to (sequenceId ?: ""), "status" to name))
+    }
+
+    override fun onSequenceStepChanged(sequenceId: String, step: Int, totalSteps: Int) {
+        hideNavigationBillboard()
+        emit(
+            mapOf(
+                "type" to "sequenceStep",
+                "id" to sequenceId,
+                "step" to step,
+                "totalSteps" to totalSteps,
+            ),
+        )
+    }
+
     /** `{"type": ...}` 형태의 이벤트를 Dart로 보낸다. temi 콜백 스레드와 상관없이 메인 스레드에서 보낸다. */
     private fun emit(event: Map<String, Any?>) {
         mainHandler.post { eventSink?.success(event) }
@@ -237,5 +338,6 @@ class TemiBridge(
     private companion object {
         const val NOT_READY = "NOT_READY"
         const val BAD_ARGUMENT = "BAD_ARGUMENT"
+        const val SEQUENCE_PERMISSION_REQUEST = 1001
     }
 }

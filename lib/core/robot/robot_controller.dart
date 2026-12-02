@@ -1,30 +1,25 @@
 import 'robot_event.dart';
-
-/// temi가 지도를 만들 때 스스로 두는 충전 위치 이름. 안내할 장소가 아니다.
-const temiHomeBase = 'home base';
+import 'robot_sequence.dart';
 
 /// temi 호출을 한곳에 모은 추상화. 화면과 도메인은 이 타입만 의존한다.
 ///
 /// 구현은 실기용 `TemiRobotController`와 개발용 `FakeRobotController` 두 가지다.
 abstract interface class RobotController {
-  /// 이동·음성·장소 변경 등 로봇 이벤트.
+  /// 시퀀스 재생·음성 등 로봇 이벤트.
   Stream<RobotEvent> get events;
 
   /// `onRobotReady(true)`를 받았는지. false면 다른 호출을 하지 않는다.
   Future<bool> isReady();
 
-  /// temi에 저장된 장소 키 목록.
-  Future<List<String>> getLocations();
+  /// 센터에서 만든 시퀀스 중 [tag] 태그가 붙은 것. 오프라인에서도 로컬 저장본을 돌려준다.
+  Future<List<RobotSequence>> getSequences({required String tag});
 
-  /// 현재 위치를 [key] 이름으로 저장한다. 키는 영문 소문자(`science_lab`).
-  Future<void> saveLocation(String key);
+  /// [id] 시퀀스를 재생한다 (temi 재생 화면 없이). 진행은 [SequenceStatusChanged]와
+  /// [SequenceStepChanged]로 알 수 있다.
+  Future<void> playSequence(String id);
 
-  Future<void> deleteLocation(String key);
-
-  /// [key] 장소로 이동을 시작한다. 진행은 [GoToStatusChanged]로 알 수 있다.
-  Future<void> goTo(String key);
-
-  Future<void> stopMovement();
+  /// 재생 중인 시퀀스를 멈춘다.
+  Future<void> stopSequence();
 
   /// [text]를 읽기 시작한다. 진행은 [TtsStatusChanged]로 알 수 있다.
   Future<void> speak(String text);
@@ -41,7 +36,10 @@ abstract interface class RobotController {
 
   /// 키오스크를 풀고 앱을 닫아 temi 홈으로 돌아간다.
   /// 키오스크 앱은 홈 화면을 대신하므로, 풀지 않고 닫으면 곧바로 다시 열린다.
-  Future<void> exitApp();
+  ///
+  /// [resetHome]이면 temi 홈 화면 지정도 기본으로 되돌린다. 이 앱이 홈 앱으로
+  /// 남아 있으면 닫아도 temi가 다시 열기 때문이다.
+  Future<void> exitApp({bool resetHome = false});
 
   Future<void> dispose();
 }

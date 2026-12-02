@@ -2,21 +2,56 @@ import 'dart:async';
 
 import 'robot_controller.dart';
 import 'robot_event.dart';
+import 'robot_sequence.dart';
+
+/// 로봇 없이 개발할 때 쓰는 예시 시퀀스.
+const fakeSequences = [
+  RobotSequence(
+    id: 'fake-science-lab',
+    name: '과학실',
+    description: '실험 수업을 하는 과학실이에요. 실험 도구와 안전 장비가 있어요.',
+    tags: [placeSequenceTag, '1층'],
+    stepCount: 3,
+  ),
+  RobotSequence(
+    id: 'fake-library',
+    name: '도서관',
+    description: '책을 읽고 빌릴 수 있는 곳이에요.',
+    tags: [placeSequenceTag, '1층'],
+    stepCount: 3,
+  ),
+  RobotSequence(
+    id: 'fake-teachers-office',
+    name: '교무실',
+    description: '선생님들이 계신 곳이에요.',
+    tags: [placeSequenceTag, '1층'],
+    stepCount: 3,
+  ),
+  RobotSequence(
+    id: 'fake-first-visit',
+    name: '첫 방문 코스',
+    description: '처음 오신 분을 위한 대표 장소 투어예요.',
+    tags: [tourSequenceTag, '1층'],
+    stepCount: 6,
+  ),
+];
 
 /// 로봇 없이 화면과 로직을 개발하기 위한 가짜 컨트롤러.
 ///
-/// 이동은 START → CALCULATING → GOING → COMPLETE를 [stepDelay] 간격으로 흉내 내고,
-/// 저장되지 않은 장소로 가면 ABORT를 보낸다. 말하기는 [stepDelay] 뒤에 끝난다.
+/// 시퀀스는 PREPARING → PLAYING → 단계 → IDLE을 [stepDelay] 간격으로 흉내 내고,
+/// 없는 시퀀스를 재생하면 ERROR를 보낸다. 말하기는 [stepDelay] 뒤에 끝난다.
 /// 음성 인식은 [hearSpeech]로 방문객의 말을 흉내 낸다.
 class FakeRobotController implements RobotController {
   FakeRobotController({
-    Iterable<String> initialLocations = const [],
+    this.sequences = fakeSequences,
     this.stepDelay = const Duration(milliseconds: 500),
     this.listenDuration = const Duration(seconds: 5),
-  }) : _locations = {...initialLocations};
+  });
 
-  final Set<String> _locations;
+  /// 센터에서 받은 것처럼 돌려주는 시퀀스.
+  final List<RobotSequence> sequences;
   final Duration stepDelay;
+  String? _playing;
 
   /// [askQuestion] 뒤에 아무 말이 없으면 듣기를 그만두기까지의 시간.
   final Duration listenDuration;
@@ -38,43 +73,44 @@ class FakeRobotController implements RobotController {
   Future<bool> isReady() async => true;
 
   @override
-  Future<List<String>> getLocations() async => _locations.toList()..sort();
+  Future<List<RobotSequence>> getSequences({required String tag}) async => [
+    for (final s in sequences)
+      if (s.tags.contains(tag)) s,
+  ];
 
   @override
-  Future<void> saveLocation(String key) async {
-    _locations.add(key);
-    _events.add(LocationsUpdated(await getLocations()));
-  }
-
-  @override
-  Future<void> deleteLocation(String key) async {
-    _locations.remove(key);
-    _events.add(LocationsUpdated(await getLocations()));
-  }
-
-  @override
-  Future<void> goTo(String key) async {
+  Future<void> playSequence(String id) async {
     _moveTimer?.cancel();
-    _emitGoTo(key, GoToStatus.start);
-    if (!_locations.contains(key)) {
-      _emitGoTo(key, GoToStatus.abort);
+    final sequence = sequences.where((s) => s.id == id).firstOrNull;
+    if (sequence == null) {
+      _emitSequence(id, SequenceStatus.error);
       return;
     }
-    const steps = [
-      GoToStatus.calculating,
-      GoToStatus.going,
-      GoToStatus.complete,
-    ];
-    var index = 0;
+    _emitSequence(id, SequenceStatus.preparing);
+    // 단계마다 stepDelay씩 걸려 시퀀스 단계 수만큼 지나면 끝난다.
+    final total = sequence.stepCount;
+    var step = 0;
+    _playing = id;
     _moveTimer = Timer.periodic(stepDelay, (timer) {
-      _emitGoTo(key, steps[index++]);
-      if (index == steps.length) timer.cancel();
+      if (step == 0) _emitSequence(id, SequenceStatus.playing);
+      if (step < total) {
+        _events.add(
+          SequenceStepChanged(sequenceId: id, step: ++step, totalSteps: total),
+        );
+      } else {
+        timer.cancel();
+        _playing = null;
+        _emitSequence(id, SequenceStatus.idle);
+      }
     });
   }
 
   @override
-  Future<void> stopMovement() async {
+  Future<void> stopSequence() async {
     _moveTimer?.cancel();
+    final id = _playing;
+    _playing = null;
+    if (id != null) _emitSequence(id, SequenceStatus.idle);
   }
 
   @override
@@ -152,8 +188,14 @@ class FakeRobotController implements RobotController {
   /// [exitApp]을 부른 횟수. 테스트에서 확인한다.
   int exitCount = 0;
 
+  /// [exitApp]을 홈 지정 해제와 함께 부른 횟수.
+  int exitResetHomeCount = 0;
+
   @override
-  Future<void> exitApp() async => exitCount++;
+  Future<void> exitApp({bool resetHome = false}) async {
+    exitCount++;
+    if (resetHome) exitResetHomeCount++;
+  }
 
   @override
   Future<void> dispose() async {
@@ -165,8 +207,9 @@ class FakeRobotController implements RobotController {
     await _events.close();
   }
 
-  void _emitGoTo(String key, GoToStatus status) {
-    _events.add(GoToStatusChanged(location: key, status: status));
+  void _emitSequence(String id, SequenceStatus status) {
+    if (_events.isClosed) return;
+    _events.add(SequenceStatusChanged(sequenceId: id, status: status));
   }
 
   void _emitConversation(ConversationStatus status) {

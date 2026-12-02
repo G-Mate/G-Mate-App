@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/app/routes.dart';
+import 'package:g_mate/features/guide/presentation/widgets/keep_all_text.dart';
 import 'package:g_mate/features/home/presentation/home_page.dart';
 
 import '../helpers/test_app.dart';
@@ -8,7 +9,9 @@ import '../helpers/test_app.dart';
 void main() {
   testWidgets('홈에서 장소를 골라 안내를 받고 다시 홈으로 돌아온다', (tester) async {
     useTabletView(tester);
-    await registerTestDependencies();
+    await registerTestDependencies(
+      stepDelay: const Duration(milliseconds: 400),
+    );
     await tester.pumpWidget(testApp(AppRoutes.home));
     await tester.pump();
 
@@ -19,7 +22,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '교장');
     await tester.pumpAndSettle();
     expect(find.text('교장실'), findsOneWidget);
-    expect(find.text('교감실'), findsNothing);
+    expect(find.text('보건실'), findsNothing);
 
     await tester.tap(find.text('교장실'));
     // 장소 확인의 평면도 미리보기는 계속 돌아가므로 정해진 시간만큼만 그린다.
@@ -34,48 +37,35 @@ void main() {
     await tester.pump();
     expect(find.textContaining('안내하고 있어요'), findsOneWidget);
 
-    // Fake 로봇이 이동을 마치면 도착·설명으로 넘어간다.
-    await tester.pump(const Duration(milliseconds: 400));
+    // Fake 로봇이 시퀀스를 다 재생하면 도착으로 넘어간다.
+    await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
     expect(find.text('도착했어요'), findsOneWidget);
-    // 설명은 바로 읽지 않고 [설명 듣기]를 눌러야 읽는다.
-    expect(find.textContaining(RegExp(r'^[1-2] / 2$')), findsNothing);
-    await tester.tap(find.text('설명 듣기'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining(RegExp(r'^[1-2] / 2$')), findsOneWidget);
+    expect(find.byType(KeepAllText), findsOneWidget);
 
-    await tester.tap(find.text('안내 중지'));
-    await tester.pumpAndSettle();
-    expect(find.text('안내를 멈출까요?'), findsOneWidget);
-    await tester.tap(find.text('안내 중지').last);
+    await tester.tap(find.text('마침'));
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsOneWidget);
-    // 읽던 설명 타이머를 끝낸다.
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('로봇에 없는 장소는 이동하지 못했다고 알려 준다', (tester) async {
+  testWidgets('센터에 없는 시퀀스는 재생하지 못했다고 알려 준다', (tester) async {
     useTabletView(tester);
-    await registerTestDependencies(locations: const []);
+    await registerTestDependencies(sequences: const []);
     await tester.pumpWidget(testApp(AppRoutes.guiding('print_room')));
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('인쇄실로\n가지 못했어요'), findsOneWidget);
-    expect(find.text('다시 시도'), findsOneWidget);
-    // 출발 멘트 타이머를 끝낸다.
+    expect(find.text('장소를 찾을 수 없어요'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('안내 중지는 한 번 더 묻고, 확인하면 홈으로 돌아간다', (tester) async {
     useTabletView(tester);
-    final robot = await registerTestDependencies();
-    await tester.pumpWidget(testApp(AppRoutes.guiding('principal_office')));
+    await registerTestDependencies(stepDelay: const Duration(seconds: 2));
+    await tester.pumpWidget(testApp(AppRoutes.guiding('seq-principal')));
     await tester.pump();
     await tester.pump();
-    // 묻는 동안 도착하지 않도록 Fake 로봇의 이동을 멈춰 둔다.
-    await robot.stopMovement();
 
     await tester.tap(find.text('안내 중지'));
     await tester.pumpAndSettle();
@@ -92,6 +82,6 @@ void main() {
     await tester.tap(find.text('안내 중지').last);
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsOneWidget);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 10));
   });
 }
