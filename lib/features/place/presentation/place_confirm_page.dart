@@ -91,7 +91,7 @@ class _ContentState extends State<_Content> {
       child: GmSplitLayout(
         hero: GmHeroPanel(
           top: GmHeroBackButton(onPressed: _back),
-          overline: '장소 안내',
+          overline: place.meta.isEmpty ? '장소 안내' : place.meta,
           title: place.name,
           subtitle: '이곳으로 안내할까요?',
           footer: Align(

@@ -102,7 +102,7 @@ class PlaceSelectPage extends StatelessWidget {
                               final p = places[i];
                               return GmPlaceCard(
                                 name: p.name,
-                                meta: p.description,
+                                meta: p.meta,
                                 imageUrl: p.imageUrl,
                                 icon: placeIcon(p),
                                 onTap: () =>

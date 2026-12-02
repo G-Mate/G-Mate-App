@@ -13,6 +13,7 @@ class Place extends Equatable {
     this.stepCount = 0,
     this.mapKey,
     this.imageUrl,
+    this.categories = const [],
   });
 
   factory Place.fromSequence(RobotSequence sequence, {String? mapKey}) => Place(
@@ -22,14 +23,18 @@ class Place extends Equatable {
     stepCount: sequence.stepCount,
     mapKey: mapKey,
     imageUrl: sequence.imageUrl,
+    categories: [
+      for (final t in sequence.tags)
+        if (t != placeSequenceTag) t,
+    ],
   );
 
-  /// 시퀀스 이름에서 이동 태그([placeSequenceTag])와 같은 단어를 뺀 장소 이름.
-  /// 예: "1층 교장실 이동" → "1층 교장실". 다 빠지면 시퀀스 이름 그대로 쓴다.
+  /// 시퀀스 이름에서 태그와 같은 단어("1층", "이동")를 뺀 장소 이름.
+  /// 예: "1층 교장실 이동" → "교장실". 다 빠지면 시퀀스 이름 그대로 쓴다.
   static String locationName(RobotSequence sequence) {
     final words = sequence.name
         .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty && w != placeSequenceTag);
+        .where((w) => w.isNotEmpty && !sequence.tags.contains(w));
     final name = words.join(' ');
     return name.isEmpty ? sequence.name : name;
   }
@@ -51,6 +56,12 @@ class Place extends Equatable {
 
   /// 센터에서 등록한 대표 이미지 주소. 없으면 화면은 아이콘 그림을 쓴다.
   final String? imageUrl;
+
+  /// 카드에 보여 주는 분류. 시퀀스 태그 중 이동 태그를 뺀 것(예: 1층).
+  final List<String> categories;
+
+  /// 이름 아래 작은 글자. 분류가 없으면 빈 글.
+  String get meta => categories.join(' · ');
 
   /// [query]가 이름이나 설명에 들어 있는지. 띄어쓰기는 무시한다.
   bool matches(String query) {
