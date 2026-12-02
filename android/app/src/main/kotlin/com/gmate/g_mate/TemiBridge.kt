@@ -9,6 +9,8 @@ import com.robotemi.sdk.constants.HomeScreenMode
 import com.robotemi.sdk.constants.SequenceCommand
 import com.robotemi.sdk.listeners.OnConversationStatusChangedListener
 import com.robotemi.sdk.listeners.OnRobotReadyListener
+import com.robotemi.sdk.permission.OnRequestPermissionResultListener
+import com.robotemi.sdk.permission.Permission
 import com.robotemi.sdk.sequence.OnSequencePlayStatusChangedListener
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
@@ -32,6 +34,7 @@ class TemiBridge(
     OnRobotReadyListener,
     OnConversationStatusChangedListener,
     OnSequencePlayStatusChangedListener,
+    OnRequestPermissionResultListener,
     Robot.AsrListener,
     Robot.TtsListener {
 
@@ -56,6 +59,7 @@ class TemiBridge(
         robot.addAsrListener(this)
         robot.addOnConversationStatusChangedListener(this)
         robot.addOnSequencePlayStatusChangedListener(this)
+        robot.addOnRequestPermissionResultListener(this)
     }
 
     /** 화면이 가려질 때(Activity onStop) temi 리스너를 뗀다. */
@@ -65,6 +69,7 @@ class TemiBridge(
         robot.removeAsrListener(this)
         robot.removeOnConversationStatusChangedListener(this)
         robot.removeOnSequencePlayStatusChangedListener(this)
+        robot.removeOnRequestPermissionResultListener(this)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -117,6 +122,11 @@ class TemiBridge(
             }
             "getSequences" -> {
                 val tags = call.argument<List<String>>("tags") ?: emptyList()
+                // 권한이 없으면 요청만 하고 빈 목록을 돌려준다 (허용 뒤 다시 불러오면 나온다).
+                if (!requestSequencePermission()) {
+                    result.success(emptyList<Map<String, Any?>>())
+                    return
+                }
                 // SDK가 태그로 거른 결과가 기기마다 다를 수 있어 전부 받아 태그가 하나라도 겹치는 것만 담는다.
                 val all = robot.getAllSequences() ?: emptyList()
                 val sequences = all.filter { s -> tags.isEmpty() || s.tags.any { it in tags } }
@@ -167,8 +177,31 @@ class TemiBridge(
 
     override fun onRobotReady(isReady: Boolean) {
         this.isReady = isReady
-        if (isReady) becomeKioskApp()
+        if (isReady) {
+            becomeKioskApp()
+            requestSequencePermission()
+        }
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
+    }
+
+    /**
+     * 시퀀스를 읽고 재생하려면 temi의 SEQUENCE 권한이 필요하다. 권한이 없으면
+     * `getAllSequences`가 빈 목록을 돌려주므로, 없을 때 temi 화면에 허용 요청을 띄운다.
+     */
+    private fun requestSequencePermission(): Boolean {
+        return try {
+            val granted = robot.checkSelfPermission(Permission.SEQUENCE) == Permission.GRANTED
+            if (!granted) robot.requestPermissions(listOf(Permission.SEQUENCE), SEQUENCE_PERMISSION_REQUEST)
+            android.util.Log.i("GMate", "시퀀스 권한 허용=$granted")
+            granted
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "시퀀스 권한 확인 실패: ${t.javaClass.simpleName}: ${t.message}")
+            false
+        }
+    }
+
+    override fun onRequestPermissionResult(permission: Permission, grantResult: Int, requestCode: Int) {
+        android.util.Log.i("GMate", "권한 결과 $permission=${if (grantResult == Permission.GRANTED) "허용" else "거부"}")
     }
 
     /**
@@ -279,5 +312,6 @@ class TemiBridge(
     private companion object {
         const val NOT_READY = "NOT_READY"
         const val BAD_ARGUMENT = "BAD_ARGUMENT"
+        const val SEQUENCE_PERMISSION_REQUEST = 1001
     }
 }
