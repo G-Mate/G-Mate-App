@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
+import 'bloc/admin_home_cubit.dart';
 
 /// 관리 모드 메인. 설정 앱처럼 묶음별 항목 목록을 두고, 누르면 세부 화면으로 간다.
 class AdminHomePage extends StatelessWidget {
@@ -89,9 +91,35 @@ class AdminHomePage extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: AppSpacing.lg),
+          const _GroupLabel('앱'),
+          const SizedBox(height: AppSpacing.xs),
+          Material(
+            color: context.colors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            clipBehavior: Clip.antiAlias,
+            child: _SettingRow(
+              icon: Icons.power_settings_new_rounded,
+              title: '앱 종료',
+              description: 'G-Mate를 닫고 temi 홈 화면으로 나가기',
+              onTap: () => _exit(context),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _exit(BuildContext context) async {
+    final cubit = context.read<AdminHomeCubit>();
+    final ok = await showGmConfirmDialog(
+      context,
+      title: 'G-Mate를 종료할까요?',
+      message: '안내가 멈추고 temi 홈 화면으로 나갑니다.',
+      confirmLabel: '종료',
+      cancelLabel: '취소',
+    );
+    if (ok) await cubit.exitApp();
   }
 }
 
