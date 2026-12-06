@@ -195,8 +195,36 @@ class TemiBridge(
         if (isReady) {
             becomeKioskApp()
             requestSequencePermission()
+            logMapProbe()
         }
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
+    }
+
+    /** (임시) 실기 지도 데이터 모양을 로그로 확인한다. */
+    private fun logMapProbe() {
+        Thread {
+            try {
+                val map = robot.getMapData()
+                if (map == null) {
+                    android.util.Log.i("GMateMap", "getMapData=null")
+                    return@Thread
+                }
+                val img = map.mapImage
+                val info = map.mapInfo
+                val data = img.data
+                val hist = data.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8)
+                android.util.Log.i("GMateMap", "name=${map.mapName} id=${map.mapId} info=w${info.width} h${info.height} res${info.resolution} origin(${info.originX},${info.originY})")
+                android.util.Log.i("GMateMap", "image rows=${img.rows} cols=${img.cols} dt=${img.dt} type=${img.typeId} size=${data.size} min=${data.minOrNull()} max=${data.maxOrNull()} top=$hist")
+                map.locations.forEach { l ->
+                    android.util.Log.i("GMateMap", "location layer id=${l.layerId} data=${l.layerData} poses=${l.layerPoses?.map { "(${it.x},${it.y},${it.theta})" }}")
+                }
+                val pos = robot.getPosition()
+                android.util.Log.i("GMateMap", "position x=${pos.x} y=${pos.y} yaw=${pos.yaw} inMap=${pos.isInMapArea}")
+                android.util.Log.i("GMateMap", "robot.locations=${robot.locations}")
+            } catch (t: Throwable) {
+                android.util.Log.w("GMateMap", "지도 확인 실패: ${t.javaClass.simpleName}: ${t.message}")
+            }
+        }.start()
     }
 
     /**
