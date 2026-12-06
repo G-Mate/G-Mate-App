@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +14,7 @@ import '../features/admin/presentation/bloc/admin_tts_cubit.dart';
 import '../features/design_gallery/presentation/design_gallery_page.dart';
 import '../features/guide/presentation/arrival_page.dart';
 import '../features/guide/presentation/bloc/guide_bloc.dart';
+import '../features/guide/presentation/bloc/robot_map_cubit.dart';
 import '../features/guide/presentation/guiding_page.dart';
 import '../features/home/presentation/bloc/robot_status_cubit.dart';
 import '../features/home/presentation/home_page.dart';
@@ -41,9 +41,6 @@ import 'di.dart';
 import 'routes.dart';
 
 export 'routes.dart';
-
-/// 장소 확인 → 이동 중 전환 시간 (평면도 Hero가 지도로 커지는 시간).
-const guideTransition = Duration(milliseconds: 700);
 
 GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
   initialLocation: initialLocation,
@@ -96,36 +93,22 @@ GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
     ),
     GoRoute(
       path: '/guide/:key',
-      // 장소 확인의 평면도가 이 화면의 지도로 날아가도록(Hero) 전환 시간을 둔다.
-      // 다른 화면은 기본처럼 바로 바뀐다.
-      pageBuilder: (context, state) => CustomTransitionPage<void>(
-        key: state.pageKey,
-        transitionDuration: guideTransition,
-        reverseTransitionDuration: guideTransition,
-        // 화면은 먼저 빠르게 바뀌고, 그 위로 지도 카드가 커지며 자리 잡는다.
-        transitionsBuilder: (context, animation, _, child) => FadeTransition(
-          opacity: CurvedAnimation(
-            parent: animation,
-            curve: const Interval(0, 0.3, curve: Curves.easeOut),
+      builder: (context, state) => MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => GuideBloc(
+              robot: getIt<RobotController>(),
+              places: getIt<PlaceRepository>(),
+              placeKey: state.pathParameters['key']!,
+              initialPlace: state.extra is Place ? state.extra! as Place : null,
+            )..add(const GuideStarted()),
           ),
-          child: child,
-        ),
-        child: MultiBlocProvider(
-          providers: [
-            BlocProvider(
-              create: (_) => GuideBloc(
-                robot: getIt<RobotController>(),
-                places: getIt<PlaceRepository>(),
-                placeKey: state.pathParameters['key']!,
-                initialPlace: state.extra is Place
-                    ? state.extra! as Place
-                    : null,
-              )..add(const GuideStarted()),
-            ),
-            BlocProvider(create: (_) => _voice()),
-          ],
-          child: const GuidingPage(),
-        ),
+          BlocProvider(
+            create: (_) => RobotMapCubit(getIt<RobotController>())..load(),
+          ),
+          BlocProvider(create: (_) => _voice()),
+        ],
+        child: const GuidingPage(),
       ),
     ),
     GoRoute(

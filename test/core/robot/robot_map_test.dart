@@ -1,0 +1,62 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:g_mate/core/robot/robot_map.dart';
+
+RobotMap _map({List<RobotMapLocation> locations = const []}) => RobotMap(
+  png: Uint8List(0),
+  width: 100,
+  height: 80,
+  resolution: 0.05,
+  originX: -2,
+  originY: -1,
+  cropLeft: 10,
+  topRow: 90,
+  locations: locations,
+);
+
+void main() {
+  test('실제 좌표를 이미지 픽셀로 바꾼다 (왼쪽은 자른 만큼 빼고, 위아래는 뒤집는다)', () {
+    final map = _map();
+
+    // 원점(-2, -1)은 격자 0열 0행 → 이미지 x = 0 - 10, y = 90 - 0.
+    expect(map.toImage(-2, -1), const Offset(-10, 90));
+    // x가 1m 늘면 20칸, y가 1m 늘면 이미지에서는 20칸 위로.
+    expect(map.toImage(-1, 0), const Offset(10, 70));
+  });
+
+  test('이름이 같거나 한쪽이 포함하면 그 저장 위치를 찾는다 (띄어쓰기 무시)', () {
+    const principal = RobotMapLocation(name: '교장실', x: 1, y: 2);
+    const lab = RobotMapLocation(name: '모바일로보틱스 동아리실', x: 3, y: 4);
+    final map = _map(locations: const [principal, lab]);
+
+    expect(map.locationNamed('교장실'), principal);
+    expect(map.locationNamed('1층 교장실'), principal);
+    expect(map.locationNamed('모바일로보틱스동아리실'), lab);
+    expect(map.locationNamed('서버실'), isNull);
+    expect(map.locationNamed(''), isNull);
+  });
+
+  test('채널 Map에서 지도를 만든다', () {
+    final map = RobotMap.fromMap({
+      'png': Uint8List.fromList([1, 2, 3]),
+      'width': 100,
+      'height': 80,
+      'resolution': 0.05,
+      'originX': -2.0,
+      'originY': -1.0,
+      'cropLeft': 10,
+      'topRow': 90,
+      'locations': [
+        {'name': '교장실', 'x': 1.5, 'y': 2.0},
+      ],
+    });
+
+    expect(map.width, 100);
+    expect(map.png, Uint8List.fromList([1, 2, 3]));
+    expect(
+      map.locations.single,
+      const RobotMapLocation(name: '교장실', x: 1.5, y: 2),
+    );
+  });
+}

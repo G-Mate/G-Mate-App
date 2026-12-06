@@ -1,4 +1,5 @@
 import 'robot_event.dart';
+import 'robot_map.dart';
 import 'robot_sequence.dart';
 
 /// temi 호출을 한곳에 모은 추상화. 화면과 도메인은 이 타입만 의존한다.
@@ -13,6 +14,10 @@ abstract interface class RobotController {
 
   /// 센터에서 만든 시퀀스 중 [tag] 태그가 붙은 것. 오프라인에서도 로컬 저장본을 돌려준다.
   Future<List<RobotSequence>> getSequences({required String tag});
+
+  /// temi 내장 지도를 가공한 이미지. 지도를 읽지 못하면 null이다.
+  /// 로봇 위치는 [PositionChanged] 이벤트로 온다.
+  Future<RobotMap?> getMap();
 
   /// [id] 시퀀스를 재생한다 (temi 재생 화면 없이). 진행은 [SequenceStatusChanged]와
   /// [SequenceStepChanged]로 알 수 있다.

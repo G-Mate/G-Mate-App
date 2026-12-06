@@ -11,17 +11,15 @@ class Place extends Equatable {
     required this.name,
     this.description = '',
     this.stepCount = 0,
-    this.mapKey,
     this.imageUrl,
     this.categories = const [],
   });
 
-  factory Place.fromSequence(RobotSequence sequence, {String? mapKey}) => Place(
+  factory Place.fromSequence(RobotSequence sequence) => Place(
     key: sequence.id,
     name: locationName(sequence),
     description: sequence.description,
     stepCount: sequence.stepCount,
-    mapKey: mapKey,
     imageUrl: sequence.imageUrl,
     categories: [
       for (final t in sequence.tags)
@@ -51,9 +49,6 @@ class Place extends Equatable {
   /// 시퀀스 단계 수.
   final int stepCount;
 
-  /// 1층 평면도 방 키. 이름이 평면도의 방과 맞을 때만 있고, 없으면 지도는 전체를 보여 준다.
-  final String? mapKey;
-
   /// 센터에서 등록한 대표 이미지 주소. 없으면 화면은 아이콘 그림을 쓴다.
   final String? imageUrl;
 
@@ -78,7 +73,7 @@ class Place extends Equatable {
     name,
     description,
     stepCount,
-    mapKey,
     imageUrl,
+    categories,
   ];
 }

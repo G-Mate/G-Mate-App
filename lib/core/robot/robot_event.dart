@@ -31,6 +31,12 @@ sealed class RobotEvent extends Equatable {
           step: map['step']! as int,
           totalSteps: map['totalSteps']! as int,
         );
+      case 'position':
+        return PositionChanged(
+          x: (map['x']! as num).toDouble(),
+          y: (map['y']! as num).toDouble(),
+          yaw: (map['yaw']! as num).toDouble(),
+        );
       case 'ttsStatus':
         final status = TtsStatus.values.asNameMap()[map['status']];
         if (status == null) return null;
@@ -80,6 +86,18 @@ final class SequenceStepChanged extends RobotEvent {
 
   @override
   List<Object?> get props => [sequenceId, step, totalSteps];
+}
+
+/// 로봇의 현재 위치. [x], [y]는 지도 기준 미터, [yaw]는 바라보는 방향(라디안)이다.
+final class PositionChanged extends RobotEvent {
+  const PositionChanged({required this.x, required this.y, required this.yaw});
+
+  final double x;
+  final double y;
+  final double yaw;
+
+  @override
+  List<Object?> get props => [x, y, yaw];
 }
 
 final class TtsStatusChanged extends RobotEvent {

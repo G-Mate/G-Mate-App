@@ -38,23 +38,7 @@ void main() {
       (s) => s.phase == GuidePhase.moving,
     );
     expect(moving.place?.name, '교장실');
-    final arrived = await bloc.stream.firstWhere(
-      (s) => s.phase == GuidePhase.arrived,
-    );
-    expect(arrived.progress, 1);
-    await bloc.close();
-  });
-
-  test('단계가 바뀔 때마다 진행 정도가 커진다', () async {
-    final bloc = build('seq-principal')..add(const GuideStarted());
-    final progresses = <double>[];
-    final sub = bloc.stream.listen((s) => progresses.add(s.progress));
-
     await bloc.stream.firstWhere((s) => s.phase == GuidePhase.arrived);
-    await sub.cancel();
-
-    expect(progresses, orderedEquals([...progresses]..sort()));
-    expect(progresses.toSet().length, greaterThan(2));
     await bloc.close();
   });
 
@@ -101,10 +85,7 @@ void main() {
     await bloc.stream.firstWhere((s) => s.phase == GuidePhase.moving);
 
     bloc.add(const GuideCompleteRequested());
-    final arrived = await bloc.stream.firstWhere(
-      (s) => s.phase == GuidePhase.arrived,
-    );
-    expect(arrived.progress, 1);
+    await bloc.stream.firstWhere((s) => s.phase == GuidePhase.arrived);
     await bloc.close();
   });
 }

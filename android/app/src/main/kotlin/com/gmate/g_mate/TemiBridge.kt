@@ -1,5 +1,6 @@
 package com.gmate.g_mate
 
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import com.robotemi.sdk.Robot
@@ -12,10 +13,13 @@ import com.robotemi.sdk.listeners.OnRobotReadyListener
 import com.robotemi.sdk.permission.OnRequestPermissionResultListener
 import com.robotemi.sdk.permission.Permission
 import com.robotemi.sdk.sequence.OnSequencePlayStatusChangedListener
+import com.robotemi.sdk.navigation.listener.OnCurrentPositionChangedListener
+import com.robotemi.sdk.navigation.model.Position
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 
 /**
  * Flutter 플랫폼 채널과 temi SDK를 잇는 브리지.
@@ -35,6 +39,7 @@ class TemiBridge(
     OnConversationStatusChangedListener,
     OnSequencePlayStatusChangedListener,
     OnRequestPermissionResultListener,
+    OnCurrentPositionChangedListener,
     Robot.AsrListener,
     Robot.TtsListener {
 
@@ -60,6 +65,7 @@ class TemiBridge(
         robot.addOnConversationStatusChangedListener(this)
         robot.addOnSequencePlayStatusChangedListener(this)
         robot.addOnRequestPermissionResultListener(this)
+        robot.addOnCurrentPositionChangedListener(this)
     }
 
     /** 화면이 가려질 때(Activity onStop) temi 리스너를 뗀다. */
@@ -70,6 +76,7 @@ class TemiBridge(
         robot.removeOnConversationStatusChangedListener(this)
         robot.removeOnSequencePlayStatusChangedListener(this)
         robot.removeOnRequestPermissionResultListener(this)
+        robot.removeOnCurrentPositionChangedListener(this)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -158,6 +165,18 @@ class TemiBridge(
                     }
                 }.start()
             }
+            "getMap" -> {
+                // 격자를 이미지로 바꾸는 데 시간이 걸려 메인 스레드를 막지 않게 따로 돌린다.
+                Thread {
+                    val response: Any? = try {
+                        buildMap()
+                    } catch (t: Throwable) {
+                        android.util.Log.w("GMateMap", "지도 읽기 실패: ${t.javaClass.simpleName}: ${t.message}")
+                        null
+                    }
+                    mainHandler.post { result.success(response) }
+                }.start()
+            }
             "playSequence" -> {
                 val id = call.argument<String>("id")
                 if (id == null) {
@@ -195,36 +214,113 @@ class TemiBridge(
         if (isReady) {
             becomeKioskApp()
             requestSequencePermission()
-            logMapProbe()
         }
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
     }
 
-    /** (임시) 실기 지도 데이터 모양을 로그로 확인한다. */
-    private fun logMapProbe() {
-        Thread {
-            try {
-                val map = robot.getMapData()
-                if (map == null) {
-                    android.util.Log.i("GMateMap", "getMapData=null")
-                    return@Thread
-                }
-                val img = map.mapImage
-                val info = map.mapInfo
-                val data = img.data
-                val hist = data.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8)
-                android.util.Log.i("GMateMap", "name=${map.mapName} id=${map.mapId} info=w${info.width} h${info.height} res${info.resolution} origin(${info.originX},${info.originY})")
-                android.util.Log.i("GMateMap", "image rows=${img.rows} cols=${img.cols} dt=${img.dt} type=${img.typeId} size=${data.size} min=${data.minOrNull()} max=${data.maxOrNull()} top=$hist")
-                map.locations.forEach { l ->
-                    android.util.Log.i("GMateMap", "location layer id=${l.layerId} data=${l.layerData} poses=${l.layerPoses?.map { "(${it.x},${it.y},${it.theta})" }}")
-                }
-                val pos = robot.getPosition()
-                android.util.Log.i("GMateMap", "position x=${pos.x} y=${pos.y} yaw=${pos.yaw} inMap=${pos.isInMapArea}")
-                android.util.Log.i("GMateMap", "robot.locations=${robot.locations}")
-            } catch (t: Throwable) {
-                android.util.Log.w("GMateMap", "지도 확인 실패: ${t.javaClass.simpleName}: ${t.message}")
+    private var lastPositionAt = 0L
+
+    override fun onCurrentPositionChanged(position: Position) {
+        // 위치는 자주 오므로 0.2초에 한 번만 Dart로 보낸다.
+        val now = System.currentTimeMillis()
+        if (now - lastPositionAt < POSITION_INTERVAL_MS) return
+        lastPositionAt = now
+        emit(mapOf("type" to "position", "x" to position.x, "y" to position.y, "yaw" to position.yaw))
+    }
+
+    /**
+     * temi 내장 지도를 앱 디자인에 맞게 가공한 이미지로 돌려준다.
+     *
+     * 지도 격자에서 통행 가능한 곳은 흰색, 벽은 남색, 아직 탐색하지 않은 곳은 투명으로 칠하고,
+     * 탐색한 영역만 잘라 PNG로 만든다. 로봇 좌표(m)를 이미지 픽셀로 바꾸는 데 필요한 값
+     * (해상도, 원점, 자른 위치, 전체 행 수)을 함께 보낸다. 지도를 못 읽으면 null.
+     */
+    private fun buildMap(): Map<String, Any?>? {
+        val model = robot.getMapData() ?: return null
+        val image = model.mapImage
+        val info = model.mapInfo
+        val rows = image.rows
+        val cols = image.cols
+        val data = image.data
+        if (rows <= 0 || cols <= 0 || data.size < rows * cols) return null
+
+        // 격자 값의 쓰임은 두 가지가 흔하다: 점유 확률(-1 모름, 0 빈 곳, 100 벽)과
+        // 회색조 이미지(0 벽, 254 빈 곳, 205 모름). 값 범위로 가른다.
+        val occupancy = (data.minOrNull() ?: 0) < 0 || (data.maxOrNull() ?: 0) <= 100
+        fun kind(v: Int): Int = if (occupancy) {
+            when {
+                v < 0 -> CELL_UNKNOWN
+                v <= 19 -> CELL_FREE
+                v >= 65 -> CELL_WALL
+                else -> CELL_UNKNOWN
             }
-        }.start()
+        } else {
+            when {
+                v >= 250 -> CELL_FREE
+                v <= 50 -> CELL_WALL
+                else -> CELL_UNKNOWN
+            }
+        }
+
+        // 탐색한 칸(통행 또는 벽)이 있는 범위만 잘라 낸다. 데이터 첫 행이 맨 아래(y 최소)라서 위아래를 뒤집는다.
+        var minC = cols
+        var maxC = -1
+        var minR = rows
+        var maxR = -1
+        for (r in 0 until rows) {
+            for (c in 0 until cols) {
+                if (kind(data[r * cols + c]) != CELL_UNKNOWN) {
+                    if (c < minC) minC = c
+                    if (c > maxC) maxC = c
+                    if (r < minR) minR = r
+                    if (r > maxR) maxR = r
+                }
+            }
+        }
+        if (maxC < 0) return null
+        minC = (minC - CROP_MARGIN).coerceAtLeast(0)
+        maxC = (maxC + CROP_MARGIN).coerceAtMost(cols - 1)
+        minR = (minR - CROP_MARGIN).coerceAtLeast(0)
+        maxR = (maxR + CROP_MARGIN).coerceAtMost(rows - 1)
+
+        val width = maxC - minC + 1
+        val height = maxR - minR + 1
+        val pixels = IntArray(width * height)
+        for (br in 0 until height) {
+            // 이미지 위쪽 행이 데이터의 위쪽(큰 r)이 되도록 뒤집는다.
+            val r = maxR - br
+            for (c in minC..maxC) {
+                pixels[br * width + (c - minC)] = when (kind(data[r * cols + c])) {
+                    CELL_FREE -> COLOR_FREE
+                    CELL_WALL -> COLOR_WALL
+                    else -> COLOR_UNKNOWN
+                }
+            }
+        }
+        val bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+        val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        bitmap.recycle()
+
+        val locations = (model.locations ?: emptyList()).mapNotNull { layer ->
+            val pose = layer.layerPoses?.firstOrNull() ?: return@mapNotNull null
+            mapOf("name" to (layer.layerData ?: ""), "x" to pose.x, "y" to pose.y)
+        }
+        android.util.Log.i(
+            "GMateMap",
+            "지도 ${cols}x$rows → 잘라 ${width}x$height, 해상도=${info.resolution}, 원점=(${info.originX},${info.originY}), 격자=${if (occupancy) "점유" else "회색조"}, 위치 ${locations.size}개",
+        )
+        // 이미지 위쪽 행 = 데이터 maxR 행. 변환에 쓸 위쪽 행 번호를 함께 보낸다.
+        return mapOf(
+            "png" to png,
+            "width" to width,
+            "height" to height,
+            "resolution" to info.resolution,
+            "originX" to info.originX,
+            "originY" to info.originY,
+            "cropLeft" to minC,
+            "topRow" to maxR,
+            "locations" to locations,
+        )
     }
 
     /**
@@ -367,5 +463,17 @@ class TemiBridge(
         const val NOT_READY = "NOT_READY"
         const val BAD_ARGUMENT = "BAD_ARGUMENT"
         const val SEQUENCE_PERMISSION_REQUEST = 1001
+        const val POSITION_INTERVAL_MS = 200L
+
+        const val CELL_UNKNOWN = 0
+        const val CELL_FREE = 1
+        const val CELL_WALL = 2
+
+        /** 탐색한 영역을 자를 때 둘레에 남기는 칸 수. */
+        const val CROP_MARGIN = 3
+
+        const val COLOR_FREE = 0xFFFFFFFF.toInt()
+        const val COLOR_WALL = 0xFF1B2A4D.toInt()
+        const val COLOR_UNKNOWN = 0x00000000
     }
 }
