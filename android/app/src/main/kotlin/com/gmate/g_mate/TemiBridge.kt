@@ -218,7 +218,7 @@ class TemiBridge(
         if (isReady) {
             becomeKioskApp()
             requestSequencePermission()
-            if (requestPermission(Permission.MAP)) Thread { try { buildMap() } catch (t: Throwable) { android.util.Log.w("GMateMap", "probe 실패 ${t.message}") } }.start()
+            requestPermission(Permission.MAP)
         }
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
     }
