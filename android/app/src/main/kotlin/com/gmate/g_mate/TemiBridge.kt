@@ -35,7 +35,6 @@ import java.io.ByteArrayOutputStream
  */
 class TemiBridge(
     messenger: BinaryMessenger,
-    private val debugDir: java.io.File?,
     private val onExitRequested: () -> Unit,
 ) :
     MethodChannel.MethodCallHandler,
@@ -219,23 +218,9 @@ class TemiBridge(
         if (isReady) {
             becomeKioskApp()
             requestSequencePermission()
-            if (requestPermission(Permission.MAP)) probeMap()
+            requestPermission(Permission.MAP)
         }
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
-    }
-
-    /** (임시) 로봇을 움직이지 않고 지도를 읽어 로그로 확인한다. */
-    private fun probeMap() {
-        Thread {
-            try {
-                val map = buildMap()
-                android.util.Log.i("GMateMap", "probe 결과=${if (map == null) "null" else "png ${(map["png"] as ByteArray).size}바이트"}")
-                val pos = robot.getPosition()
-                android.util.Log.i("GMateMap", "현재 위치 x=${pos.x} y=${pos.y} yaw=${pos.yaw} 지도안=${pos.isInMapArea}")
-            } catch (t: Throwable) {
-                android.util.Log.w("GMateMap", "probe 실패: ${t.javaClass.simpleName}: ${t.message}")
-            }
-        }.start()
     }
 
     private var lastPositionAt = 0L
@@ -484,20 +469,13 @@ class TemiBridge(
         val outWidth = bitmap.width
         val outHeight = bitmap.height
         bitmap.recycle()
-        // (임시) 가공 결과를 확인할 수 있게 앱 캐시 폴더에 남긴다.
-        try {
-            debugDir?.let { java.io.File(it, "map_debug.png").writeBytes(png) }
-        } catch (t: Throwable) {
-            android.util.Log.w("GMateMap", "디버그 이미지 저장 실패: ${t.message}")
-        }
-
         val locations = (model.locations ?: emptyList()).mapNotNull { layer ->
             val pose = layer.layerPoses?.firstOrNull() ?: return@mapNotNull null
             mapOf("name" to (layer.layerData ?: ""), "x" to pose.x, "y" to pose.y)
         }
         android.util.Log.i(
             "GMateMap",
-            "지도 ${cols}x$rows → 잘라 ${width}x$height → 돌려 ${outWidth}x$outHeight(각도 $angle), 해상도=${info.resolution}, 원점=(${info.originX},${info.originY}), 격자=${if (occupancy) "점유" else "회색조"}, 위치 ${locations.size}개",
+            "지도 ${cols}x$rows → 잘라 ${width}x$height → 돌려 ${outWidth}x$outHeight(각도 $angle), 해상도=${info.resolution}, 원점=(${info.originX},${info.originY}), 격자=${if (occupancy) "점유" else "회색조"}, 위치 ${locations.size}개 ${locations.map { it["name"] }}",
         )
         // 이미지 위쪽 행 = 데이터 maxR 행. 변환에 쓸 위쪽 행 번호를 함께 보낸다.
         return mapOf(
@@ -552,7 +530,6 @@ class TemiBridge(
 
     override fun onRequestPermissionResult(permission: Permission, grantResult: Int, requestCode: Int) {
         android.util.Log.i("GMate", "권한 결과 $permission=${if (grantResult == Permission.GRANTED) "허용" else "거부"}")
-        if (permission == Permission.MAP && grantResult == Permission.GRANTED) probeMap()
     }
 
     /**
