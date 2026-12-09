@@ -218,7 +218,7 @@ class TemiBridge(
         if (isReady) {
             becomeKioskApp()
             requestSequencePermission()
-            requestPermission(Permission.MAP)
+            if (requestPermission(Permission.MAP)) Thread { try { buildMap() } catch (t: Throwable) { android.util.Log.w("GMateMap", "probe 실패 ${t.message}") } }.start()
         }
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
     }
@@ -256,7 +256,6 @@ class TemiBridge(
         if (xs.size < 2) return 0f
         var bestAngle = 0
         var bestArea = Double.MAX_VALUE
-        var bestWide = true
         for (deg in 0 until 90) {
             val rad = Math.toRadians(deg.toDouble())
             val cos = Math.cos(rad)
@@ -278,10 +277,23 @@ class TemiBridge(
             if (w * h < bestArea) {
                 bestArea = w * h
                 bestAngle = deg
-                bestWide = w >= h
             }
         }
-        return (if (bestWide) bestAngle else bestAngle + 90).toFloat()
+        // 복도 방향에 맞는 돌림은 90도 간격으로 네 가지다. 학교 배치도(본관이 위, 금봉관이 왼쪽,
+        // 동행관이 오른쪽)와 같은 방향이 되도록 목표 돌림에 가장 가까운 것을 고른다.
+        var best = 0f
+        var bestDistance = Float.MAX_VALUE
+        for (k in 0 until 4) {
+            val angle = (bestAngle - 90 * k).toFloat()
+            // 적용되는 돌림(시계 방향)은 -angle 이다.
+            var diff = ((-angle - TARGET_ROTATION_DEGREES) % 360 + 540) % 360 - 180
+            diff = Math.abs(diff)
+            if (diff < bestDistance) {
+                bestDistance = diff
+                best = angle
+            }
+        }
+        return best
     }
 
     /**
@@ -536,7 +548,7 @@ class TemiBridge(
         }
         android.util.Log.i(
             "GMateMap",
-            "지도 ${cols}x$rows → 잘라 ${width}x$height → 돌려 ${outWidth}x$outHeight(각도 $angle), 해상도=${info.resolution}, 원점=(${info.originX},${info.originY}), 격자=${if (occupancy) "점유" else "회색조"}, 위치 ${locations.size}개 ${locations.map { it["name"] }}",
+            "지도 ${cols}x$rows → 잘라 ${width}x$height → 돌려 ${outWidth}x$outHeight(각도 $angle), 해상도=${info.resolution}, 원점=(${info.originX},${info.originY}), 격자=${if (occupancy) "점유" else "회색조"}, 위치 ${locations.size}개 ${locations.map { "${it["name"]}(${it["x"]},${it["y"]})" }}",
         )
         // 이미지 위쪽 행 = 데이터 maxR 행. 변환에 쓸 위쪽 행 번호를 함께 보낸다.
         return mapOf(
@@ -713,6 +725,13 @@ class TemiBridge(
 
         /** 가공한 이미지를 격자 대비 줄이는 비율. */
         const val OUTPUT_SCALE = 0.5f
+
+        /**
+         * 지도 위쪽 방향을 정하는 돌림(시계 방향 도). temi 좌표(y가 위)를 학교 배치도 방향
+         * (본관이 위, 금봉관이 왼쪽, 동행관이 오른쪽)으로 놓으려면 지도를 이만큼 돌려야 한다.
+         * 저장 위치 20곳의 좌표를 배치도 좌표에 맞춰 구한 값(약 128~138도)의 평균이다.
+         */
+        const val TARGET_ROTATION_DEGREES = 133f
 
         /** 이보다 작은 벽 덩어리(약 2m)와 통행 덩어리(약 1m²)는 잡음으로 보고 지운다. */
         const val MIN_WALL_CELLS = 40
