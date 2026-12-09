@@ -13,7 +13,7 @@ import 'place_not_found.dart';
 
 /// 길 찾기 - 장소 확인. 고른 장소가 맞는지 보고 안내를 시작한다.
 ///
-/// 왼쪽 패널 오른쪽 아래에 가장자리가 흐려지는 평면도 미리보기를 두고,
+/// 왼쪽 패널에 장소 이름을 크게 두고,
 /// 오른쪽에는 아이콘 그림과 설명을 담은 카드를 둔다. 설명이
 /// 길어 스크롤하면 사진 칸이 줄어든다.
 class PlaceConfirmPage extends StatelessWidget {
@@ -46,30 +46,16 @@ class _Content extends StatefulWidget {
 }
 
 class _ContentState extends State<_Content> {
-  static const _previewWidth = 320.0;
-  static const _previewHeight = 232.0;
-
   /// 버튼 줄의 [다른 곳 고르기] : [안내 시작] 너비 비율.
   static const _backFlex = 3;
   static const _startFlex = 7;
-
-  final _tourKey = GlobalKey<GmFloorPlanTourState>();
-  bool _starting = false;
 
   Place get place => widget.place;
 
   void _back() =>
       context.canPop() ? context.pop() : context.go(AppRoutes.placeSelect);
 
-  /// 미리보기를 전체 보기로 물린 뒤, 같은 평면도가 이동 중 화면 지도로
-  /// 날아가도록(Hero) push로 넘어간다.
-  Future<void> _start() async {
-    if (_starting) return;
-    setState(() => _starting = true);
-    await _tourKey.currentState?.settle();
-    if (!mounted) return;
-    await context.push(AppRoutes.guiding(place.key), extra: place);
-  }
+  void _start() => context.push(AppRoutes.guiding(place.key), extra: place);
 
   @override
   void initState() {
@@ -93,21 +79,6 @@ class _ContentState extends State<_Content> {
           overline: place.meta.isEmpty ? '장소 안내' : place.meta,
           title: place.name,
           subtitle: '이곳으로 안내할까요?',
-          footer: Align(
-            alignment: Alignment.bottomRight,
-            child: SizedBox(
-              width: _previewWidth,
-              height: _previewHeight,
-              child: Hero(
-                tag: GmFloorPlan.heroTag,
-                child: GmFloorPlanTour(
-                  key: _tourKey,
-                  destination: place.name,
-                  destinationKey: place.mapKey,
-                ),
-              ),
-            ),
-          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

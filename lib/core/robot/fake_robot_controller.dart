@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'robot_controller.dart';
 import 'robot_event.dart';
+import 'robot_map.dart';
 import 'robot_sequence.dart';
 
 /// 로봇 없이 개발할 때 쓰는 예시 시퀀스.
@@ -78,6 +79,10 @@ class FakeRobotController implements RobotController {
       if (s.tags.contains(tag)) s,
   ];
 
+  /// 개발용 가짜 지도는 없다 (화면은 지도를 못 불러온 모습을 보여 준다).
+  @override
+  Future<RobotMap?> getMap() async => null;
+
   @override
   Future<void> playSequence(String id) async {
     _moveTimer?.cancel();
@@ -103,6 +108,12 @@ class FakeRobotController implements RobotController {
         _emitSequence(id, SequenceStatus.idle);
       }
     });
+  }
+
+  /// 로봇이 [x], [y](m)에서 [yaw](라디안) 방향을 본다고 알린다. 테스트에서 쓴다.
+  void emitPosition(double x, double y, double yaw) {
+    if (_events.isClosed) return;
+    _events.add(PositionChanged(x: x, y: y, yaw: yaw));
   }
 
   @override

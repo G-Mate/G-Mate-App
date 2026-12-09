@@ -10,9 +10,9 @@ import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
 import 'bloc/guide_bloc.dart';
-import 'widgets/floor_map.dart';
+import 'widgets/robot_map_view.dart';
 
-/// 길 찾기 - 이동 중. 왼쪽에 어디로 가는지 크게, 오른쪽에 층 지도.
+/// 길 찾기 - 이동 중. 왼쪽에 어디로 가는지 크게, 오른쪽에 temi 지도와 로봇 위치.
 ///
 /// 도착하면 도착·설명으로, [안내 중지]를 누르면 홈으로 간다.
 class GuidingPage extends StatelessWidget {
@@ -121,11 +121,7 @@ class GuidingPage extends StatelessWidget {
                     ],
                   ),
           ),
-          child: FloorMap(
-            destination: place.name,
-            destinationKey: place.mapKey,
-            progress: state.progress,
-          ),
+          child: RobotMapView(destination: place.name),
         );
       },
     );

@@ -18,6 +18,19 @@ void main() {
       calls.add(call);
       return switch (call.method) {
         'isReady' => true,
+        'getMap' => {
+          'png': Uint8List.fromList([1, 2, 3]),
+          'width': 100,
+          'height': 80,
+          'resolution': 0.05,
+          'originX': -2.0,
+          'originY': -1.0,
+          'cropLeft': 10,
+          'topRow': 90,
+          'locations': [
+            {'name': '교장실', 'x': 1.5, 'y': 2.0},
+          ],
+        },
         'getSequences' => [
           {
             'id': 'seq-1',
@@ -83,6 +96,14 @@ void main() {
     });
   });
 
+  test('지도는 가공한 이미지와 좌표 변환 값으로 받는다', () async {
+    final map = await TemiRobotController().getMap();
+
+    expect(map?.width, 100);
+    expect(map?.locations.single.name, '교장실');
+    expect(calls.single.method, 'getMap');
+  });
+
   test('앱 종료는 exitApp 명령으로 Kotlin에 보낸다', () async {
     await TemiRobotController().exitApp();
 
@@ -119,6 +140,7 @@ void main() {
       {'type': 'robotReady', 'isReady': true},
       {'type': 'sequenceStatus', 'id': 'seq-1', 'status': 'idle'},
       {'type': 'unknown'},
+      {'type': 'position', 'x': 1.5, 'y': 2.0, 'yaw': 0.25},
       {'type': 'ttsStatus', 'text': '도착했어요', 'status': 'completed'},
     ];
     messenger.setMockMessageHandler(RobotChannels.events, (message) async {
@@ -138,11 +160,12 @@ void main() {
       () => messenger.setMockMessageHandler(RobotChannels.events, null),
     );
 
-    final events = await TemiRobotController().events.take(3).toList();
+    final events = await TemiRobotController().events.take(4).toList();
 
     expect(events, const [
       RobotReadyChanged(isReady: true),
       SequenceStatusChanged(sequenceId: 'seq-1', status: SequenceStatus.idle),
+      PositionChanged(x: 1.5, y: 2, yaw: 0.25),
       TtsStatusChanged(text: '도착했어요', status: TtsStatus.completed),
     ]);
   });

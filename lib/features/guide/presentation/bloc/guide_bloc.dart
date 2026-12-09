@@ -49,7 +49,7 @@ class GuideBloc extends Bloc<GuideEvent, GuideState> {
       emit(state.copyWith(phase: GuidePhase.notFound));
       return;
     }
-    emit(state.copyWith(phase: GuidePhase.moving, place: place, progress: 0));
+    emit(state.copyWith(phase: GuidePhase.moving, place: place));
     await _play();
   }
 
@@ -72,14 +72,14 @@ class GuideBloc extends Bloc<GuideEvent, GuideState> {
     Emitter<GuideState> emit,
   ) async {
     await _robot.stopSequence();
-    emit(state.copyWith(phase: GuidePhase.arrived, progress: 1));
+    emit(state.copyWith(phase: GuidePhase.arrived));
   }
 
   Future<void> _onRetryRequested(
     GuideRetryRequested event,
     Emitter<GuideState> emit,
   ) async {
-    emit(state.copyWith(phase: GuidePhase.moving, progress: 0));
+    emit(state.copyWith(phase: GuidePhase.moving));
     await _play();
   }
 
@@ -89,9 +89,9 @@ class GuideBloc extends Bloc<GuideEvent, GuideState> {
     }
     switch (_tracker.phase) {
       case SequencePhase.waiting || SequencePhase.playing:
-        emit(state.copyWith(progress: _tracker.progress));
+        break;
       case SequencePhase.finished:
-        emit(state.copyWith(phase: GuidePhase.arrived, progress: 1));
+        emit(state.copyWith(phase: GuidePhase.arrived));
       case SequencePhase.failed:
         emit(state.copyWith(phase: GuidePhase.failed));
     }

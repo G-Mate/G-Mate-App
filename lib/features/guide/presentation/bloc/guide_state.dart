@@ -21,27 +21,14 @@ enum GuidePhase {
 }
 
 class GuideState extends Equatable {
-  const GuideState({
-    this.phase = GuidePhase.loading,
-    this.place,
-    this.progress = 0,
-  });
+  const GuideState({this.phase = GuidePhase.loading, this.place});
 
   final GuidePhase phase;
   final Place? place;
 
-  /// 경로를 얼마나 왔는지 (0~1). 지도에서 지나온 길과 로봇 위치를 그린다.
-  ///
-  /// 지금은 temi 이동 상태로 어림한다. 실제 위치를 받게 되면 그 값으로 바꾼다.
-  final double progress;
-
-  GuideState copyWith({GuidePhase? phase, Place? place, double? progress}) =>
-      GuideState(
-        phase: phase ?? this.phase,
-        place: place ?? this.place,
-        progress: progress ?? this.progress,
-      );
+  GuideState copyWith({GuidePhase? phase, Place? place}) =>
+      GuideState(phase: phase ?? this.phase, place: place ?? this.place);
 
   @override
-  List<Object?> get props => [phase, place, progress];
+  List<Object?> get props => [phase, place];
 }
