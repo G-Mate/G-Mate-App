@@ -115,9 +115,9 @@ class RobotMap extends Equatable {
 
   /// 이름이 [name]과 맞는 저장 위치. 없으면 null.
   ///
-  /// 이름이 같거나, 한쪽이 다른 쪽을 포함하면 맞는 것으로 본다 (띄어쓰기 무시).
+  /// 이름이 같거나, 한쪽이 다른 쪽을 포함하면 맞는 것으로 본다 (띄어쓰기·대소문자 무시).
   RobotMapLocation? locationNamed(String name) {
-    String squash(String s) => s.replaceAll(RegExp(r'\s'), '');
+    String squash(String s) => s.replaceAll(RegExp(r'\s'), '').toLowerCase();
     final wanted = squash(name);
     if (wanted.isEmpty) return null;
     for (final l in locations) {

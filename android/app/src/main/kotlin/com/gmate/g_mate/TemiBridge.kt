@@ -285,6 +285,66 @@ class TemiBridge(
     }
 
     /**
+     * 통행 영역을 매끈하게 다듬고 벽을 통행 영역 둘레의 일정한 굵기 선으로 다시 만든다.
+     *
+     * 닫기(작은 구멍·틈 메우기)와 열기(좁은 돌기 지우기)로 통행 영역의 울퉁불퉁함과 안쪽의 얇은
+     * 벽 조각을 없애고, 그 뒤 남은 작은 통행 덩어리를 지운 다음, 통행 영역 바깥 둘레를 벽으로 칠한다.
+     */
+    private fun smoothFloor(kinds: ByteArray, rows: Int, cols: Int) {
+        var floor = ByteArray(kinds.size) { if (kinds[it].toInt() == CELL_FREE) 1 else 0 }
+        floor = erodeBox(dilateBox(floor, rows, cols, CLOSE_RADIUS), rows, cols, CLOSE_RADIUS)
+        floor = dilateBox(erodeBox(floor, rows, cols, OPEN_RADIUS), rows, cols, OPEN_RADIUS)
+        val outer = dilateBox(floor, rows, cols, WALL_WIDTH)
+        for (i in kinds.indices) {
+            kinds[i] = when {
+                floor[i].toInt() == 1 -> CELL_FREE
+                outer[i].toInt() == 1 -> CELL_WALL
+                else -> CELL_UNKNOWN
+            }.toByte()
+        }
+        removeSmallBlobs(kinds, rows, cols, CELL_FREE, MIN_FREE_CELLS, false)
+        // 지워진 통행 덩어리 둘레의 벽 고리도 함께 지운다.
+        removeSmallBlobs(kinds, rows, cols, CELL_WALL, MIN_WALL_CELLS, true)
+    }
+
+    /** [mask]의 1인 칸을 가로세로 [radius]칸씩 넓힌다 (정사각 구조 요소). */
+    private fun dilateBox(mask: ByteArray, rows: Int, cols: Int, radius: Int): ByteArray {
+        // 가로: 각 행에서 창 안에 1이 하나라도 있으면 1.
+        val horizontal = ByteArray(mask.size)
+        val prefix = IntArray(cols + 1)
+        for (r in 0 until rows) {
+            val base = r * cols
+            for (c in 0 until cols) prefix[c + 1] = prefix[c] + mask[base + c]
+            for (c in 0 until cols) {
+                val lo = (c - radius).coerceAtLeast(0)
+                val hi = (c + radius).coerceAtMost(cols - 1)
+                if (prefix[hi + 1] - prefix[lo] > 0) horizontal[base + c] = 1
+            }
+        }
+        // 세로: 열마다 창 안 합을 굴리며 구한다.
+        val out = ByteArray(mask.size)
+        val sum = IntArray(cols)
+        for (r in 0..minOf(radius, rows - 1)) {
+            for (c in 0 until cols) sum[c] += horizontal[r * cols + c]
+        }
+        for (r in 0 until rows) {
+            for (c in 0 until cols) if (sum[c] > 0) out[r * cols + c] = 1
+            val add = r + radius + 1
+            val remove = r - radius
+            if (add < rows) for (c in 0 until cols) sum[c] += horizontal[add * cols + c]
+            if (remove >= 0) for (c in 0 until cols) sum[c] -= horizontal[remove * cols + c]
+        }
+        return out
+    }
+
+    /** [mask]의 1인 칸을 가로세로 [radius]칸씩 줄인다 (가장자리 밖은 0으로 본다). */
+    private fun erodeBox(mask: ByteArray, rows: Int, cols: Int, radius: Int): ByteArray {
+        val inverted = ByteArray(mask.size) { (1 - mask[it]).toByte() }
+        val grown = dilateBox(inverted, rows, cols, radius)
+        return ByteArray(mask.size) { (1 - grown[it]).toByte() }
+    }
+
+    /**
      * [kinds]에서 [target] 종류 칸이 이어진 덩어리 중 [minSize]칸보다 작은 것을 모름으로 지운다.
      * [eightWay]면 대각선도 이어진 것으로 본다 (벽은 대각선으로 이어진 선이 많다).
      */
@@ -373,6 +433,7 @@ class TemiBridge(
         val kinds = ByteArray(rows * cols) { kind(data[it]).toByte() }
         removeSmallBlobs(kinds, rows, cols, CELL_WALL, MIN_WALL_CELLS, true)
         removeSmallBlobs(kinds, rows, cols, CELL_FREE, MIN_FREE_CELLS, false)
+        smoothFloor(kinds, rows, cols)
 
         // 남은 칸(통행 또는 벽)이 있는 범위만 잘라 낸다. 데이터 첫 행이 맨 아래(y 최소)라서 위아래를 뒤집는다.
         var minC = cols
@@ -469,9 +530,9 @@ class TemiBridge(
         val outWidth = bitmap.width
         val outHeight = bitmap.height
         bitmap.recycle()
-        val locations = (model.locations ?: emptyList()).mapNotNull { layer ->
-            val pose = layer.layerPoses?.firstOrNull() ?: return@mapNotNull null
-            mapOf("name" to (layer.layerData ?: ""), "x" to pose.x, "y" to pose.y)
+        // 저장 위치는 현재 층의 위치 목록에서 이름·좌표를 읽는다 (지도 레이어에는 이름이 없다).
+        val locations = (try { robot.getCurrentFloor()?.locations } catch (t: Throwable) { null } ?: emptyList()).map {
+            mapOf("name" to it.name, "x" to it.x, "y" to it.y)
         }
         android.util.Log.i(
             "GMateMap",
@@ -656,6 +717,11 @@ class TemiBridge(
         /** 이보다 작은 벽 덩어리(약 2m)와 통행 덩어리(약 1m²)는 잡음으로 보고 지운다. */
         const val MIN_WALL_CELLS = 40
         const val MIN_FREE_CELLS = 400
+
+        /** 통행 영역 다듬기: 메우는 구멍 크기, 지우는 돌기 크기, 벽 굵기 (칸, 5cm). */
+        const val CLOSE_RADIUS = 4
+        const val OPEN_RADIUS = 3
+        const val WALL_WIDTH = 4
 
         const val COLOR_FREE = 0xFFFFFFFF.toInt()
         const val COLOR_WALL = 0xFF1B2A4D.toInt()

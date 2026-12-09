@@ -58,6 +58,13 @@ void main() {
     expect(map.locationNamed('1층 교장실'), principal);
     expect(map.locationNamed('모바일로보틱스동아리실'), lab);
     expect(map.locationNamed('서버실'), isNull);
+    // 영문 대소문자는 구분하지 않는다.
+    expect(
+      _map(
+        locations: const [RobotMapLocation(name: 'ai서비스구현실습실', x: 5, y: 6)],
+      ).locationNamed('AI서비스구현 실습실')?.name,
+      'ai서비스구현실습실',
+    );
     expect(map.locationNamed(''), isNull);
   });
 
