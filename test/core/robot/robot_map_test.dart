@@ -25,6 +25,30 @@ void main() {
     expect(map.toImage(-1, 0), const Offset(10, 70));
   });
 
+  test('돌리고 줄이는 변환을 격자 좌표에 적용한다', () {
+    // 90도 돌려(x' = -y, y' = x) 절반으로 줄인 뒤 (10, 20)만큼 옮기는 변환.
+    final map = RobotMap(
+      png: Uint8List(0),
+      width: 100,
+      height: 80,
+      resolution: 0.05,
+      originX: 0,
+      originY: 0,
+      cropLeft: 0,
+      topRow: 100,
+      a: 0,
+      b: -0.5,
+      tx: 10,
+      c: 0.5,
+      d: 0,
+      ty: 20,
+    );
+
+    // 격자 (x=20칸, y=위에서 100-60=40행) = 실제 (1m, 3m)... 원점(0,0), 해상도 0.05.
+    // gx = 1/0.05 = 20, gy = 100 - 3/0.05 = 40 → x' = -0.5*40 + 10 = -10, y' = 0.5*20 + 20 = 30.
+    expect(map.toImage(1, 3), const Offset(-10, 30));
+  });
+
   test('이름이 같거나 한쪽이 포함하면 그 저장 위치를 찾는다 (띄어쓰기 무시)', () {
     const principal = RobotMapLocation(name: '교장실', x: 1, y: 2);
     const lab = RobotMapLocation(name: '모바일로보틱스 동아리실', x: 3, y: 4);
@@ -47,12 +71,20 @@ void main() {
       'originY': -1.0,
       'cropLeft': 10,
       'topRow': 90,
+      'a': 0.5,
+      'b': 0.0,
+      'tx': 4.0,
+      'c': 0.0,
+      'd': 0.5,
+      'ty': 6.0,
       'locations': [
         {'name': '교장실', 'x': 1.5, 'y': 2.0},
       ],
     });
 
     expect(map.width, 100);
+    expect(map.a, 0.5);
+    expect(map.ty, 6);
     expect(map.png, Uint8List.fromList([1, 2, 3]));
     expect(
       map.locations.single,

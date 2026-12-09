@@ -39,10 +39,10 @@
         <meta-data
             android:name="com.robotemi.sdk.metadata.OVERRIDE_NLU"
             android:value="true" />
-        <!-- 센터 시퀀스를 읽고 재생하려면 temi 시퀀스 권한을 선언해야 requestPermissions가 동작한다. -->
+        <!-- 센터 시퀀스(sequence)와 지도(map)를 읽으려면 temi 권한을 선언해야 requestPermissions가 동작한다. -->
         <meta-data
             android:name="com.robotemi.sdk.metadata.PERMISSIONS"
-            android:value="com.robotemi.permission.sequence" />
+            android:value="com.robotemi.permission.sequence,com.robotemi.permission.map" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -33,6 +33,12 @@ class RobotMap extends Equatable {
     required this.originY,
     required this.cropLeft,
     required this.topRow,
+    this.a = 1,
+    this.b = 0,
+    this.tx = 0,
+    this.c = 0,
+    this.d = 1,
+    this.ty = 0,
     this.locations = const [],
   });
 
@@ -47,6 +53,12 @@ class RobotMap extends Equatable {
     originY: (map['originY']! as num).toDouble(),
     cropLeft: map['cropLeft']! as int,
     topRow: map['topRow']! as int,
+    a: _num(map['a'], 1),
+    b: _num(map['b'], 0),
+    tx: _num(map['tx'], 0),
+    c: _num(map['c'], 0),
+    d: _num(map['d'], 1),
+    ty: _num(map['ty'], 0),
     locations: [
       for (final raw in (map['locations'] as List<Object?>? ?? const []))
         if (raw is Map<Object?, Object?>)
@@ -57,6 +69,9 @@ class RobotMap extends Equatable {
           ),
     ],
   );
+
+  static double _num(Object? v, double fallback) =>
+      v is num ? v.toDouble() : fallback;
 
   /// 가공한 지도 PNG.
   final Uint8List png;
@@ -78,14 +93,25 @@ class RobotMap extends Equatable {
   /// 이미지 맨 위 행이 원래 격자의 몇 번째 행인지 (격자 첫 행이 맨 아래).
   final int topRow;
 
+  /// 자른 격자 픽셀 (x, y)를 가공한 이미지 픽셀로 옮기는 변환(돌리고 줄임):
+  /// x' = [a]·x + [b]·y + [tx], y' = [c]·x + [d]·y + [ty].
+  final double a;
+  final double b;
+  final double tx;
+  final double c;
+  final double d;
+  final double ty;
+
   /// 지도에 저장된 위치.
   final List<RobotMapLocation> locations;
 
   /// 실제 좌표 ([x], [y] 미터)를 이미지 위 픽셀 위치로 바꾼다.
-  Offset toImage(double x, double y) => Offset(
-    (x - originX) / resolution - cropLeft,
-    topRow - (y - originY) / resolution,
-  );
+  Offset toImage(double x, double y) {
+    // 자른 격자 이미지 위 위치 (위쪽이 지도 위쪽).
+    final gx = (x - originX) / resolution - cropLeft;
+    final gy = topRow - (y - originY) / resolution;
+    return Offset(a * gx + b * gy + tx, c * gx + d * gy + ty);
+  }
 
   /// 이름이 [name]과 맞는 저장 위치. 없으면 null.
   ///
@@ -114,6 +140,12 @@ class RobotMap extends Equatable {
     originY,
     cropLeft,
     topRow,
+    a,
+    b,
+    tx,
+    c,
+    d,
+    ty,
     locations,
   ];
 }
