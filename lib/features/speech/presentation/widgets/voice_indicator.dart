@@ -103,9 +103,9 @@ class _Bubble extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, tail, child) => Container(
         decoration: ShapeDecoration(
-          color: AppColors.glass,
+          color: context.appColors.fill,
           shape: _BubbleBorder(
-            side: const BorderSide(color: AppColors.glassBorder),
+            side: BorderSide(color: context.appColors.line),
             tailHeight: VoiceIndicator._tailHeight * tail,
           ),
         ),

@@ -1,65 +1,92 @@
 import 'package:flutter/material.dart';
 
-/// G-Mate 색 팔레트 (어두운 남색 테마).
-///
-/// 화면 전체를 짙은 남색 바탕으로 깔고, 그 위에 한 단계 밝은 남색 카드와
-/// 밝은 파랑(페리윙클) 강조 하나를 올린다. 글자는 흰색 계열이다.
+/// 화면 하나의 색 묶음. 어둡게/밝게 두 벌이 있다.
 ///
 /// 화면에서는 이 값을 직접 쓰지 말고 `Theme.of(context).colorScheme` 또는
-/// `context.appColors`(의미 색)를 통해 꺼내 쓴다.
+/// `context.appColors`(의미 색)를 통해 꺼내 쓴다. 그래야 설정에서 테마를 바꿀 때 같이 바뀐다.
+@immutable
+class AppPalette {
+  const AppPalette({
+    required this.brightness,
+    required this.background,
+    required this.text,
+    required this.textSecondary,
+    required this.line,
+    required this.fill,
+    required this.fillStrong,
+    required this.hint,
+    required this.segmentOn,
+    required this.segmentOnText,
+  });
+
+  final Brightness brightness;
+
+  /// 화면 바탕.
+  final Color background;
+
+  /// 기본 글자.
+  final Color text;
+
+  /// 보조 글자.
+  final Color textSecondary;
+
+  /// 목록 줄과 테두리.
+  final Color line;
+
+  /// 세그먼트, 키패드, 보조 버튼, 검색 칸의 면.
+  final Color fill;
+
+  /// 면 위에서 한 단계 더 도드라지는 면(슬라이더 길, 고른 세그먼트 등).
+  final Color fillStrong;
+
+  /// 비활성 글자와 윤곽선(빈 PIN 칸, 라디오 테두리).
+  final Color hint;
+
+  /// 세그먼트에서 고른 칸의 면과 그 위 글자.
+  final Color segmentOn;
+  final Color segmentOnText;
+
+  static const dark = AppPalette(
+    brightness: Brightness.dark,
+    background: Color(0xFF101113),
+    text: Color(0xFFF2F2F3),
+    textSecondary: Color(0xFFB9BABF),
+    line: Color(0xFF2F3034),
+    fill: Color(0xFF26272A),
+    fillStrong: Color(0xFF3A3B3F),
+    hint: Color(0xFF7C7E86),
+    segmentOn: Color(0xFFF2F2F3),
+    segmentOnText: Color(0xFF171A20),
+  );
+
+  static const light = AppPalette(
+    brightness: Brightness.light,
+    background: Color(0xFFFFFFFF),
+    text: Color(0xFF171A20),
+    textSecondary: Color(0xFF5C5E62),
+    line: Color(0xFFDFE0E3),
+    fill: Color(0xFFEDEEF0),
+    fillStrong: Color(0xFFD9DADD),
+    hint: Color(0xFF8E9096),
+    segmentOn: Color(0xFF171A20),
+    segmentOnText: Color(0xFFFFFFFF),
+  );
+}
+
+/// 테마와 상관없이 같은 색.
 abstract final class AppColors {
-  // 바탕: 위에서 아래로 짙어지는 남색 그라데이션과 오른쪽 아래의 파랑 빛.
-  static const backgroundTop = Color(0xFF1C2A70);
-  static const backgroundBottom = Color(0xFF0E1640);
-  static const glow = Color(0xFF3D5BFF);
+  /// 주 버튼, 고른 라디오, 현재 점.
+  static const primary = Color(0xFF3E6AE1);
 
-  /// 학교 로고(#003366)에서 가져온 짙은 남색. 왼쪽 패널을 바탕보다 한 톤
-  /// 어둡게 깔 때 쓴다.
-  static const navy = Color(0xFF0B1235);
-  static const navyLight = Color(0xFF26337C);
+  /// 안내·투어 중지.
+  static const danger = Color(0xFFC9252D);
 
-  /// 남색 면 위의 보조 글자색.
-  static const onNavyMuted = Color(0xFFA3AEDB);
+  /// 상태 점(이동 중, 안내를 마쳤어요).
+  static const success = Color(0xFF2FBF71);
 
-  /// 강조 파랑. 선택된 카드, 주 버튼.
-  static const primary = Color(0xFF5C6CFA);
-  static const primaryDark = Color(0xFF4655E0);
-  static const primaryContainer = Color(0xFF2E3B8C);
-  static const onPrimaryContainer = Color(0xFFDDE2FF);
-
-  static const secondary = primary;
-  static const secondaryContainer = primaryContainer;
-  static const onSecondaryContainer = onPrimaryContainer;
-
-  // 면
-  static const background = backgroundBottom;
-
-  /// 카드 면 (바탕보다 한 단계 밝은 남색).
-  static const surface = Color(0xFF232F72);
-  static const surfaceVariant = Color(0xFF2B3880);
-  static const outline = Color(0xFF34418A);
-
-  /// 바탕의 빛이 비치는 반투명 유리 면 (카드, 칩, 입력 칸)과 그 테두리.
-  static const glass = Color(0x14FFFFFF);
-  static const glassBorder = Color(0x1FFFFFFF);
-  static const outlineStrong = Color(0xFF5562A8);
-
-  static const textPrimary = Color(0xFFF4F6FF);
-  static const textSecondary = Color(0xFFA3AEDB);
-  static const textDisabled = Color(0xFF6874AD);
-
-  // 의미 색 (로봇 상태, 안내 배너)
-  static const success = Color(0xFF8BDC5E);
-  static const successContainer = Color(0xFF263F3A);
-  static const warning = Color(0xFFFFB648);
-  static const warningContainer = Color(0xFF453A3A);
-  static const danger = Color(0xFFFF5D6E);
-  static const dangerContainer = Color(0xFF4A2A48);
-  static const info = primary;
-  static const infoContainer = primaryContainer;
-
-  static const scrim = Color(0xCC070B22);
-
-  /// 떠 있는 요소의 그림자.
-  static const shadow = Color(0xFF050920);
+  /// 사진 위에 얹는 설명·버튼의 글자와 면.
+  static const onPhoto = Color(0xFFFFFFFF);
+  static const photoScrim = Color(0x940A0B0D); // 검정 58%
+  static const photoButton = Color(0x29FFFFFF); // 흰색 16%
+  static const photoButtonSolid = Color(0xC70A0B0D); // 검정 78%
 }

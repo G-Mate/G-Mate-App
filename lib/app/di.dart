@@ -11,6 +11,8 @@ import '../features/place/data/robot_floor_repository.dart';
 import '../features/place/data/sequence_place_repository.dart';
 import '../features/place/domain/floor_repository.dart';
 import '../features/place/domain/place_repository.dart';
+import '../features/settings/data/drift_app_settings_repository.dart';
+import '../features/settings/domain/app_settings_repository.dart';
 import '../features/speech/data/drift_speech_settings_repository.dart';
 import '../features/speech/domain/speech_settings_repository.dart';
 import '../features/tour/data/sequence_tour_repository.dart';
@@ -43,6 +45,9 @@ void configureDependencies() {
     )
     ..registerLazySingleton<SpeechSettingsRepository>(
       () => DriftSpeechSettingsRepository(getIt()),
+    )
+    ..registerLazySingleton<AppSettingsRepository>(
+      () => DriftAppSettingsRepository(getIt()),
     )
     ..registerLazySingleton<AdminPinRepository>(SecureAdminPinRepository.new)
     ..registerLazySingleton<TourRepository>(

@@ -139,64 +139,61 @@ class _SchoolWebPageState extends State<SchoolWebPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _systemBack();
       },
-      child: GmBackground(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 웹을 크게 보이도록 위 줄은 얇게 두고, 아래 선으로 웹과 나눈다.
-                Container(
-                  height: _headerHeight,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenHorizontal,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: context.colors.outlineVariant),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      GmBackButton(onPressed: _close),
-                      const SizedBox(width: AppSpacing.lg),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.title,
-                              style: text.titleSmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              Uri.parse(widget.url).host,
-                              maxLines: 1,
-                              style: text.labelSmall?.copyWith(
-                                color: semantic.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      GmButton(
-                        label: '이전 페이지',
-                        icon: Icons.undo_rounded,
-                        size: GmButtonSize.small,
-                        variant: GmButtonVariant.outline,
-                        onPressed: _canGoBack && !_failed ? _webBack : null,
-                      ),
-                    ],
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 웹을 크게 보이도록 위 줄은 얇게 두고, 아래 선으로 웹과 나눈다.
+              Container(
+                height: _headerHeight,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.screenHorizontal,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: context.colors.outlineVariant),
                   ),
                 ),
-                Expanded(child: _web(context)),
-              ],
-            ),
+                child: Row(
+                  children: [
+                    GmBackButton(onPressed: _close),
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: text.titleSmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            Uri.parse(widget.url).host,
+                            maxLines: 1,
+                            style: text.labelSmall?.copyWith(
+                              color: semantic.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    GmButton(
+                      label: '이전 페이지',
+                      icon: Icons.undo_rounded,
+                      size: GmButtonSize.small,
+                      variant: GmButtonVariant.outline,
+                      onPressed: _canGoBack && !_failed ? _webBack : null,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: _web(context)),
+            ],
           ),
         ),
       ),

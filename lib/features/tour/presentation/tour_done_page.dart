@@ -18,7 +18,6 @@ class TourDonePage extends StatelessWidget {
   /// 버튼 줄의 [다른 코스 보기] : [처음으로] 너비 비율.
   static const _otherFlex = 3;
   static const _homeFlex = 7;
-  static const _doneIconSize = 120.0;
 
   @override
   Widget build(BuildContext context) {
@@ -52,51 +51,34 @@ class TourDonePage extends StatelessWidget {
         final tour = state.tour;
         if (tour == null) return const TourNotFound();
 
-        return GmSplitLayout(
-          hero: GmHeroPanel(
-            overline: '${tour.name} 끝',
+        return GmSideLayout(
+          panel: GmPanel(
             title: '둘러봐 주셔서\n고마워요',
+            titleStyle: context.textStyles.displayMedium,
             subtitle: '궁금한 곳은 길 찾기로 다시 가 볼 수 있어요',
-            footer: GmStatRow(
-              stats: [GmStat(value: '${tour.stepCount}단계', label: '마친 코스')],
-            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          right: tourArt(imageUrl: tour.imageUrl),
+          bottomBar: Row(
             children: [
               Expanded(
-                child: Center(
-                  child: Icon(
-                    Icons.check_circle_outline_rounded,
-                    size: _doneIconSize,
-                    color: context.appColors.success,
-                  ),
+                flex: _otherFlex,
+                child: GmButton(
+                  label: '다른 코스',
+                  variant: GmButtonVariant.secondary,
+                  size: GmButtonSize.large,
+                  expanded: true,
+                  onPressed: () => context.go(AppRoutes.tourSelect),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: [
-                  Expanded(
-                    flex: _otherFlex,
-                    child: GmButton(
-                      label: '다른 코스 보기',
-                      variant: GmButtonVariant.outline,
-                      size: GmButtonSize.large,
-                      expanded: true,
-                      onPressed: () => context.go(AppRoutes.tourSelect),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    flex: _homeFlex,
-                    child: GmButton(
-                      label: '처음으로',
-                      size: GmButtonSize.large,
-                      expanded: true,
-                      onPressed: () => context.go(AppRoutes.home),
-                    ),
-                  ),
-                ],
+              const SizedBox(width: GmSideLayout.barGap),
+              Expanded(
+                flex: _homeFlex,
+                child: GmButton(
+                  label: '처음으로',
+                  size: GmButtonSize.large,
+                  expanded: true,
+                  onPressed: () => context.go(AppRoutes.home),
+                ),
               ),
             ],
           ),

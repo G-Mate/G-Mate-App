@@ -4,9 +4,6 @@ import '../domain/voice_script.dart';
 
 /// 화면별 음성 안내 대본. 화면 글과 같은 말을 읽고, 할 수 있는 말을 안내한다.
 abstract final class VoiceScripts {
-  /// 홈 카드가 반짝일 때 쓰는 신호.
-  static const flashCue = 'flash';
-
   static const guideCommand = 'guide';
   static const tourCommand = 'tour';
   static const overviewCommand = 'overview';
@@ -17,19 +14,12 @@ abstract final class VoiceScripts {
     VoiceCommand(overviewCommand, ['학교 개요', '학교 소개', '개요']),
   ];
 
-  /// 홈: 인사 → 가운데 카드 반짝임과 함께 카드 글 → 기다린 뒤 메뉴 안내.
-  static VoiceScript home(String cardText) => VoiceScript(
-    intro: [
-      const VoiceLine('무엇을 도와드릴까요? 원하는 메뉴를 골라 주세요.'),
-      VoiceLine(cardText, cue: flashCue),
-    ],
+  /// 홈: 인사 → 기다린 뒤 메뉴 안내.
+  static const home = VoiceScript(
+    intro: [VoiceLine('무엇을 도와드릴까요? 원하는 메뉴를 골라 주세요.')],
     hint: '길 찾기, 학교 투어, 학교 개요 중에 원하시는 메뉴를 말씀해 주세요.',
     commands: homeCommands,
   );
-
-  /// 홈 카드 하나를 읽는 말 (예: '길 찾기. 가고 싶은 곳까지 데려다 드려요').
-  static String card(String title, String description) =>
-      '$title. $description';
 
   static const listCommand = 'list';
   static const placePrefix = 'place:';

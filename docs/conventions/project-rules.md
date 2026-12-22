@@ -51,7 +51,6 @@ lib/
 │   └── router.dart           # go_router 라우트
 ├── core/                     # 여러 기능이 같이 쓰는 코드
 │   ├── design_system.dart    # 디자인 시스템 한 번에 import
-│   ├── floor_plan/           # 학교 1층 평면도 좌표 (배치도)
 │   ├── robot/                # RobotController 추상화와 구현
 │   ├── theme/                # 디자인 토큰과 테마
 │   └── widgets/              # 공통 위젯 (Gm 접두사)
@@ -65,7 +64,7 @@ test/                         # lib/ 구조를 그대로 따라감
 docs/                         # 문서
 ```
 
-기능 폴더 이름은 `place`(공간 지정), `guide`(길 찾기), `tour`(안내 경로), `speech`(설명 음성), `admin`(관리 모드), `school`(학교 개요), `home`을 씁니다. 필요할 때 만들고, 빈 폴더를 미리 만들어 두지 않습니다.
+기능 폴더 이름은 `place`(공간 지정), `guide`(길 찾기), `tour`(안내 경로), `speech`(설명 음성), `admin`(관리 모드), `school`(학교 개요), `settings`(지역·이동 속도·화면 테마), `home`을 씁니다. 필요할 때 만들고, 빈 폴더를 미리 만들어 두지 않습니다.
 
 ## 코드 스타일
 
