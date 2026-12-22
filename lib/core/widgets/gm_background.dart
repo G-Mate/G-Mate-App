@@ -12,7 +12,7 @@ class GmBackground extends StatelessWidget {
 
   /// 오른쪽 아래 빛의 크기(화면 짧은 변 대비)와 진하기.
   static const _glowScale = 1.3;
-  static const _glowAlpha = 0.42;
+  static const _glowAlpha = 0.0;
 
   @override
   Widget build(BuildContext context) {

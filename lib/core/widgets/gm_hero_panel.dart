@@ -32,7 +32,7 @@ class GmHeroPanel extends StatelessWidget {
   /// (예: [GmHeroBackButton]).
   final Widget? top;
 
-  static const _panelAlpha = 0.45;
+  static const _panelAlpha = 1.0;
 
   /// 두 줄 제목의 첫 줄 진하기.
   static const _leadAlpha = 0.72;
@@ -61,7 +61,7 @@ class GmHeroPanel extends StatelessWidget {
                         'G-MATE',
                         style: text.labelSmall?.copyWith(
                           color: Colors.white,
-                          letterSpacing: 4,
+                          letterSpacing: 6,
                         ),
                       ),
                   const Spacer(),
@@ -82,7 +82,7 @@ class GmHeroPanel extends StatelessWidget {
                           ),
                         TextSpan(
                           text: lines.skip(lines.length > 1 ? 1 : 0).join('\n'),
-                          style: display?.copyWith(fontWeight: FontWeight.w800),
+                          style: display?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),

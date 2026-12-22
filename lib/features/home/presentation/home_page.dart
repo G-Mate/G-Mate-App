@@ -76,6 +76,7 @@ class HomePage extends StatelessWidget {
                 ),
           },
           child: const GmHeroPanel(
+            top: SizedBox.shrink(),
             overline: '광주소프트웨어마이스터고등학교',
             title: '무엇을\n도와드릴까요?',
             subtitle: '원하는 메뉴를 골라 주세요',

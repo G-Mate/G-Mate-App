@@ -56,8 +56,6 @@ class _MenuCarouselState extends State<MenuCarousel>
   /// 위아래에서 흐려지는 구간 (높이 대비).
   static const _edgeFade = 0.1;
 
-  static const _dotSize = 8.0;
-  static const _activeDotLength = 24.0;
   static const _move = Duration(milliseconds: 420);
 
   /// 반짝임 한 번의 길이와 가장 밝을 때의 흰 빛, 커지는 정도.
@@ -111,7 +109,6 @@ class _MenuCarouselState extends State<MenuCarousel>
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Row(
       children: [
         Expanded(
@@ -176,29 +173,6 @@ class _MenuCarouselState extends State<MenuCarousel>
               },
             ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.lg),
-        // 몇 번째 메뉴인지 알려 주는 세로 점.
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < _count; i++)
-              GestureDetector(
-                onTap: () => _goTo(_current - _current % _count + i),
-                child: AnimatedContainer(
-                  duration: AppDuration.slow,
-                  margin: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-                  width: _dotSize,
-                  height: i == _current % _count ? _activeDotLength : _dotSize,
-                  decoration: BoxDecoration(
-                    color: i == _current % _count
-                        ? colors.primary
-                        : colors.outlineVariant,
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                  ),
-                ),
-              ),
-          ],
         ),
       ],
     );

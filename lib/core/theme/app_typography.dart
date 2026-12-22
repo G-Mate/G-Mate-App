@@ -30,27 +30,27 @@ abstract final class AppTypography {
         // 인사말, 도착 안내 등 가장 큰 글자
         displayLarge: _style(
           64,
-          FontWeight.w800,
+          FontWeight.w700,
           height: 1.15,
           tracking: -0.03,
         ),
         displayMedium: _style(
           56,
-          FontWeight.w800,
+          FontWeight.w700,
           height: 1.15,
           tracking: -0.03,
         ),
-        displaySmall: _style(48, FontWeight.w700, height: 1.2, tracking: -0.03),
+        displaySmall: _style(48, FontWeight.w600, height: 1.2, tracking: -0.03),
         // 화면 제목, 메뉴 카드 제목
         headlineLarge: _style(
           40,
-          FontWeight.w700,
+          FontWeight.w600,
           height: 1.25,
           tracking: -0.025,
         ),
         headlineMedium: _style(
           34,
-          FontWeight.w700,
+          FontWeight.w600,
           height: 1.3,
           tracking: -0.02,
         ),

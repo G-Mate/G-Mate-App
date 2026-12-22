@@ -24,12 +24,12 @@ class PinPad extends StatelessWidget {
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
 
-  static const _keyWidth = 104.0;
-  static const _keyHeight = 68.0;
+  static const _keyWidth = 112.0;
+  static const _keyHeight = 72.0;
   static const _keypadWidth = _keyWidth * 3 + AppSpacing.md * 2;
-  static const _cellWidth = 60.0;
-  static const _cellHeight = 72.0;
-  static const _dotSize = 12.0;
+  static const _cellWidth = 64.0;
+  static const _cellHeight = 80.0;
+  static const _dotSize = 16.0;
   static const _backspace = '⌫';
 
   static const _keys = [
@@ -114,6 +114,10 @@ class PinPad extends StatelessWidget {
                                 : () => onDigit(k),
                             style: TextButton.styleFrom(
                               foregroundColor: colors.onSurface,
+                              backgroundColor: AppColors.glass,
+                              side: const BorderSide(
+                                color: AppColors.glassBorder,
+                              ),
                               textStyle: text.headlineMedium,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(

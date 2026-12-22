@@ -78,7 +78,6 @@ class GmMenuTile extends StatelessWidget {
   /// 흰 면 위 보조 글자의 진하기.
   static const _onPrimaryMutedAlpha = 0.72;
   static const _iconSize = 44.0;
-  static const _glowAlpha = 0.4;
 
   @override
   Widget build(BuildContext context) {
@@ -104,23 +103,8 @@ class GmMenuTile extends StatelessWidget {
         duration: AppDuration.slow,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          gradient: emphasized
-              ? const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.primary, AppColors.primaryDark],
-                )
-              : null,
+          color: emphasized ? AppColors.primary : null,
           // 고른 메뉴는 파랑 빛이 아래로 번지며 떠 있는 느낌을 준다.
-          boxShadow: emphasized
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: _glowAlpha),
-                    blurRadius: 28,
-                    offset: const Offset(0, 10),
-                  ),
-                ]
-              : null,
         ),
         child: Material(
           color: emphasized ? Colors.transparent : AppColors.glass,

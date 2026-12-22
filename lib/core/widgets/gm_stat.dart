@@ -33,7 +33,7 @@ class GmStat extends StatelessWidget {
             value,
             style: text.headlineLarge?.copyWith(
               color: onDark ? Colors.white : null,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: AppSpacing.xxs),

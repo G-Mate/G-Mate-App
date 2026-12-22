@@ -21,8 +21,8 @@ abstract final class AppSpacing {
 /// 모서리 둥글기.
 abstract final class AppRadius {
   static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
+  static const double md = 14;
+  static const double lg = 20;
   static const double full = 999;
 }
 
