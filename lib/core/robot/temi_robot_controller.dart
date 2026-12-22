@@ -5,6 +5,7 @@ import 'robot_controller.dart';
 import 'robot_event.dart';
 import 'robot_map.dart';
 import 'robot_sequence.dart';
+import 'robot_speed.dart';
 
 /// Kotlin temi 브리지를 플랫폼 채널로 부르는 실기용 구현.
 class TemiRobotController implements RobotController {
@@ -80,6 +81,23 @@ class TemiRobotController implements RobotController {
   @override
   Future<void> finishConversation() =>
       _method.invokeMethod('finishConversation');
+
+  @override
+  Future<void> setGoToSpeed(RobotSpeed speed) =>
+      _method.invokeMethod('setGoToSpeed', {'level': speed.name});
+
+  @override
+  Future<void> setTtsVoice({
+    required bool male,
+    required double speed,
+    required int pitch,
+    required int volume,
+  }) => _method.invokeMethod('setTtsVoice', {
+    'gender': male ? 'male' : 'female',
+    'speed': speed,
+    'pitch': pitch,
+    'volume': volume,
+  });
 
   @override
   Future<void> exitApp({bool resetHome = false}) =>

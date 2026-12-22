@@ -1,5 +1,6 @@
 import 'robot_event.dart';
 import 'robot_map.dart';
+import 'robot_speed.dart';
 import 'robot_sequence.dart';
 
 /// temi 호출을 한곳에 모은 추상화. 화면과 도메인은 이 타입만 의존한다.
@@ -44,6 +45,19 @@ abstract interface class RobotController {
 
   /// 듣고 있던 것을 멈춘다.
   Future<void> finishConversation();
+
+  /// temi가 장소로 이동하는 빠르기를 정한다 (temi `setGoToSpeed`, SETTINGS 권한).
+  /// 권한이 없으면 temi에 허용을 요청하고 오류를 던지며, 허용하면 받아 둔 값이 적용된다.
+  Future<void> setGoToSpeed(RobotSpeed speed);
+
+  /// 읽는 목소리와 음량을 정한다 (temi `setTtsVoice`, `setVolume`, SETTINGS 권한).
+  /// 목소리 설정은 Global 버전 temi만 지원한다.
+  Future<void> setTtsVoice({
+    required bool male,
+    required double speed,
+    required int pitch,
+    required int volume,
+  });
 
   /// 키오스크를 풀고 앱을 닫아 temi 홈으로 돌아간다.
   /// 키오스크 앱은 홈 화면을 대신하므로, 풀지 않고 닫으면 곧바로 다시 열린다.
