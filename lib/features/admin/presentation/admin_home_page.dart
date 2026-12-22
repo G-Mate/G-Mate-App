@@ -10,6 +10,9 @@ import 'bloc/admin_home_cubit.dart';
 class AdminHomePage extends StatelessWidget {
   const AdminHomePage({super.key});
 
+  /// 화면 이동 대신 정보 창을 여는 항목의 route 값.
+  static const _mapInfo = 'map-info';
+
   /// 묶음 이름과 그 안의 항목.
   static const groups = [
     (
@@ -20,6 +23,17 @@ class AdminHomePage extends StatelessWidget {
           title: '음성 설정',
           description: '목소리, 말하기 속도, 높낮이, 음량',
           route: AppRoutes.adminTts,
+        ),
+      ],
+    ),
+    (
+      title: '진단',
+      items: [
+        (
+          icon: Icons.map_outlined,
+          title: '지도·층 정보',
+          description: 'temi가 알려 주는 지도, 층, 위치(zone 포함 여부 확인용)',
+          route: _mapInfo,
         ),
       ],
     ),
@@ -67,7 +81,9 @@ class AdminHomePage extends StatelessWidget {
                       icon: item.icon,
                       title: item.title,
                       description: item.description,
-                      onTap: () => context.push(item.route),
+                      onTap: () => item.route == _mapInfo
+                          ? _showMapInfo(context)
+                          : context.push(item.route),
                     ),
                   ],
                 ],
@@ -98,6 +114,35 @@ class AdminHomePage extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showMapInfo(BuildContext context) async {
+    final cubit = context.read<AdminHomeCubit>();
+    final text = cubit.describeMaps();
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('지도·층 정보'),
+        content: SizedBox(
+          width: 640,
+          child: FutureBuilder<String>(
+            future: text,
+            builder: (context, snapshot) => snapshot.hasData
+                ? SingleChildScrollView(child: SelectableText(snapshot.data!))
+                : const Center(
+                    heightFactor: 2,
+                    child: CircularProgressIndicator(),
+                  ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('닫기'),
           ),
         ],
       ),

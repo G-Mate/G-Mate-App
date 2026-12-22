@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'robot_controller.dart';
 import 'robot_event.dart';
+import 'robot_map.dart';
 import 'robot_sequence.dart';
 
 /// 로봇 없이 개발할 때 쓰는 예시 시퀀스.
@@ -10,21 +11,28 @@ const fakeSequences = [
     id: 'fake-science-lab',
     name: '과학실',
     description: '실험 수업을 하는 과학실이에요. 실험 도구와 안전 장비가 있어요.',
-    tags: [placeSequenceTag, '1층'],
+    tags: [placeSequenceTag, '1층', '실내'],
     stepCount: 3,
   ),
   RobotSequence(
     id: 'fake-library',
     name: '도서관',
     description: '책을 읽고 빌릴 수 있는 곳이에요.',
-    tags: [placeSequenceTag, '1층'],
+    tags: [placeSequenceTag, '1층', '실내'],
     stepCount: 3,
   ),
   RobotSequence(
     id: 'fake-teachers-office',
     name: '교무실',
     description: '선생님들이 계신 곳이에요.',
-    tags: [placeSequenceTag, '1층'],
+    tags: [placeSequenceTag, '1층', '실내'],
+    stepCount: 3,
+  ),
+  RobotSequence(
+    id: 'fake-playground',
+    name: '운동장',
+    description: '체육 수업과 행사를 하는 넓은 운동장이에요.',
+    tags: [placeSequenceTag, '1층', '실외'],
     stepCount: 3,
   ),
   RobotSequence(
@@ -36,6 +44,9 @@ const fakeSequences = [
   ),
 ];
 
+/// 로봇 없이 개발할 때 쓰는 예시 지도: 지금은 센터에 1층 지도만 있다.
+const fakeMaps = [RobotMap(id: 'fake-map-1f', name: '1floor')];
+
 /// 로봇 없이 화면과 로직을 개발하기 위한 가짜 컨트롤러.
 ///
 /// 시퀀스는 PREPARING → PLAYING → 단계 → IDLE을 [stepDelay] 간격으로 흉내 내고,
@@ -44,12 +55,19 @@ const fakeSequences = [
 class FakeRobotController implements RobotController {
   FakeRobotController({
     this.sequences = fakeSequences,
+    this.maps = fakeMaps,
     this.stepDelay = const Duration(milliseconds: 500),
     this.listenDuration = const Duration(seconds: 5),
   });
 
   /// 센터에서 받은 것처럼 돌려주는 시퀀스.
   final List<RobotSequence> sequences;
+
+  /// 센터에서 받은 것처럼 돌려주는 지도.
+  final List<RobotMap> maps;
+
+  /// [loadMap]으로 불러온 지도 id를 부른 순서대로 담는다. 테스트에서 확인한다.
+  final loadedMaps = <String>[];
   final Duration stepDelay;
   String? _playing;
 
@@ -77,6 +95,16 @@ class FakeRobotController implements RobotController {
     for (final s in sequences)
       if (s.tags.contains(tag)) s,
   ];
+
+  @override
+  Future<List<RobotMap>> getMaps() async => maps;
+
+  @override
+  Future<void> loadMap(String mapId) async => loadedMaps.add(mapId);
+
+  @override
+  Future<String> describeMaps() async =>
+      [for (final m in maps) '지도 ${m.id} (${m.name})'].join('\n');
 
   @override
   Future<void> playSequence(String id) async {

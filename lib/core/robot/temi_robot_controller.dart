@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'robot_channels.dart';
 import 'robot_controller.dart';
 import 'robot_event.dart';
+import 'robot_map.dart';
 import 'robot_sequence.dart';
 
 /// Kotlin temi 브리지를 플랫폼 채널로 부르는 실기용 구현.
@@ -41,6 +42,22 @@ class TemiRobotController implements RobotController {
           s,
     ];
   }
+
+  @override
+  Future<List<RobotMap>> getMaps() async {
+    final raw =
+        await _method.invokeListMethod<Map<Object?, Object?>>('getMaps') ??
+        const [];
+    return [for (final map in raw) RobotMap.fromMap(map)];
+  }
+
+  @override
+  Future<void> loadMap(String mapId) =>
+      _method.invokeMethod('loadMap', {'id': mapId});
+
+  @override
+  Future<String> describeMaps() async =>
+      await _method.invokeMethod<String>('describeMaps') ?? '';
 
   @override
   Future<void> playSequence(String id) =>

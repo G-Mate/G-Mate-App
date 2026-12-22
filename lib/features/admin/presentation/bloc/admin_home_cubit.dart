@@ -8,6 +8,16 @@ class AdminHomeCubit extends Cubit<void> {
 
   final RobotController _robot;
 
+  /// temi 지도·층·위치 정보를 글로 읽는다. 읽지 못하면 이유를 글로 돌려준다.
+  Future<String> describeMaps() async {
+    try {
+      final text = await _robot.describeMaps();
+      return text.isEmpty ? '받은 정보가 없습니다.' : text;
+    } on Object catch (e) {
+      return '읽지 못했습니다: $e';
+    }
+  }
+
   /// 키오스크를 풀고 앱을 닫는다. [resetHome]이면 temi 홈 화면 지정도 기본으로 되돌린다.
   Future<void> exitApp({bool resetHome = false}) =>
       _robot.exitApp(resetHome: resetHome);

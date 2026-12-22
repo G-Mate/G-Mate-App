@@ -7,7 +7,9 @@ import '../core/robot/robot_controller.dart';
 import '../core/robot/temi_robot_controller.dart';
 import '../features/admin/data/secure_admin_pin_repository.dart';
 import '../features/admin/domain/admin_pin_repository.dart';
+import '../features/place/data/robot_floor_repository.dart';
 import '../features/place/data/sequence_place_repository.dart';
+import '../features/place/domain/floor_repository.dart';
 import '../features/place/domain/place_repository.dart';
 import '../features/speech/data/drift_speech_settings_repository.dart';
 import '../features/speech/domain/speech_settings_repository.dart';
@@ -35,6 +37,9 @@ void configureDependencies() {
     )
     ..registerLazySingleton<PlaceRepository>(
       () => SequencePlaceRepository(getIt()),
+    )
+    ..registerLazySingleton<FloorRepository>(
+      () => RobotFloorRepository(getIt()),
     )
     ..registerLazySingleton<SpeechSettingsRepository>(
       () => DriftSpeechSettingsRepository(getIt()),

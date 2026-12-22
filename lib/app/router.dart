@@ -18,6 +18,7 @@ import '../features/guide/presentation/bloc/guide_bloc.dart';
 import '../features/guide/presentation/guiding_page.dart';
 import '../features/home/presentation/bloc/robot_status_cubit.dart';
 import '../features/home/presentation/home_page.dart';
+import '../features/place/domain/floor_repository.dart';
 import '../features/place/domain/place.dart';
 import '../features/place/domain/place_repository.dart';
 import '../features/place/presentation/bloc/place_detail_cubit.dart';
@@ -70,7 +71,10 @@ GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
       builder: (context, state) => MultiBlocProvider(
         providers: [
           BlocProvider(
-            create: (_) => PlaceSelectCubit(getIt<PlaceRepository>())..load(),
+            create: (_) => PlaceSelectCubit(
+              getIt<PlaceRepository>(),
+              getIt<FloorRepository>(),
+            )..load(),
           ),
           BlocProvider(create: (_) => _voice()),
         ],

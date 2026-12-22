@@ -158,6 +158,35 @@ class TemiBridge(
                     }
                 }.start()
             }
+            "getMaps" -> {
+                // 지도 목록은 temi 센터에 등록된 것이다. 층마다 지도 하나를 쓴다.
+                try {
+                    val maps = (robot.getMapList() ?: emptyList()).map {
+                        mapOf("id" to (property(it, "id") ?: ""), "name" to (property(it, "name") ?: ""))
+                    }
+                    result.success(maps)
+                } catch (t: Throwable) {
+                    android.util.Log.w("GMate", "지도 목록 읽기 실패: ${t.javaClass.simpleName}: ${t.message}")
+                    result.error("MAPS_FAILED", t.message, null)
+                }
+            }
+            "loadMap" -> {
+                val id = call.argument<String>("id")
+                if (id == null) {
+                    result.error(BAD_ARGUMENT, "id가 없습니다", null)
+                    return
+                }
+                robot.loadMap(id)
+                result.success(null)
+            }
+            "describeMaps" -> {
+                // getMapData는 오래 걸릴 수 있어 메인 스레드를 막지 않게 따로 돌린다.
+                Thread {
+                    val text = describeMaps()
+                    android.util.Log.i("GMate", text)
+                    mainHandler.post { result.success(text) }
+                }.start()
+            }
             "playSequence" -> {
                 val id = call.argument<String>("id")
                 if (id == null) {
@@ -213,6 +242,46 @@ class TemiBridge(
             android.util.Log.w("GMate", "시퀀스 권한 확인 실패: ${t.javaClass.simpleName}: ${t.message}")
             false
         }
+    }
+
+    /** [target]의 [name] 값을 getter나 필드에서 읽는다. SDK 모델 클래스의 모양이 바뀌어도 빌드가 깨지지 않게 리플렉션을 쓴다. */
+    private fun property(target: Any, name: String): String? {
+        val getter = "get" + name.replaceFirstChar { it.uppercase() }
+        return try {
+            target.javaClass.getMethod(getter).invoke(target)?.toString()
+        } catch (e: Exception) {
+            try {
+                target.javaClass.getField(name).get(target)?.toString()
+            } catch (e2: Exception) {
+                null
+            }
+        }
+    }
+
+    /** 지도·층·위치 정보를 글로 모은다. zone 같은 분류가 오는지 실기에서 확인하는 진단용이다. */
+    private fun describeMaps(): String {
+        val out = StringBuilder()
+        fun section(title: String, body: () -> Any?) {
+            out.append("[").append(title).append("]\n")
+            try {
+                out.append(body() ?: "(없음)")
+            } catch (t: Throwable) {
+                out.append("읽기 실패: ").append(t.javaClass.simpleName).append(": ").append(t.message)
+            }
+            out.append("\n\n")
+        }
+        section("지도 목록") { robot.getMapList()?.joinToString("\n") }
+        section("층 사용 여부") { robot.isMultiFloorEnabled() }
+        section("현재 층") { robot.getCurrentFloor() }
+        section("전체 층") { robot.getAllFloors()?.joinToString("\n") }
+        section("위치 이름") { robot.locations.joinToString(", ") }
+        section("지도 데이터") {
+            robot.getMapData()?.let { data ->
+                "mapName=${property(data, "mapName")}, mapId=${property(data, "mapId")}\n" +
+                    "locations=${property(data, "locations")}"
+            }
+        }
+        return out.toString().trim()
     }
 
     /** 이미지 키를 센터가 서명한 주소로 바꾼다. 네트워크가 없거나 실패하면 빈 맵(화면은 아이콘 그림을 씀). */

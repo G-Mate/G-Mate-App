@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/robot/robot_sequence.dart';
+import 'floor.dart';
 
 /// 안내할 수 있는 학교 안 장소. 센터에서 만든 "이동" 시퀀스 하나다.
 ///
@@ -14,6 +15,8 @@ class Place extends Equatable {
     this.mapKey,
     this.imageUrl,
     this.categories = const [],
+    this.floor,
+    this.area,
   });
 
   factory Place.fromSequence(RobotSequence sequence, {String? mapKey}) => Place(
@@ -25,8 +28,13 @@ class Place extends Equatable {
     imageUrl: sequence.imageUrl,
     categories: [
       for (final t in sequence.tags)
-        if (t != placeSequenceTag) t,
+        if (t != placeSequenceTag &&
+            Floor.labelOf(t) == null &&
+            PlaceArea.fromTags([t]) == null)
+          t,
     ],
+    floor: Floor.fromTags(sequence.tags),
+    area: PlaceArea.fromTags(sequence.tags),
   );
 
   /// 시퀀스 이름에서 태그와 같은 단어("1층", "이동")를 뺀 장소 이름.
@@ -57,8 +65,14 @@ class Place extends Equatable {
   /// 센터에서 등록한 대표 이미지 주소. 없으면 화면은 아이콘 그림을 쓴다.
   final String? imageUrl;
 
-  /// 카드에 보여 주는 분류. 시퀀스 태그 중 이동 태그를 뺀 것(예: 1층).
+  /// 카드에 보여 주는 분류. 시퀀스 태그 중 이동·층·실내외 태그를 뺀 것.
   final List<String> categories;
+
+  /// 시퀀스 태그의 층("1층"). 태그가 없으면 null이고, 어느 층을 골라도 보인다.
+  final String? floor;
+
+  /// 시퀀스 태그의 실내·실외. 태그가 없으면 null이고, 실내와 실외 어느 쪽을 골라도 보인다.
+  final PlaceArea? area;
 
   /// 이름 아래 작은 글자. 분류가 없으면 빈 글.
   String get meta => categories.join(' · ');
@@ -80,5 +94,7 @@ class Place extends Equatable {
     stepCount,
     mapKey,
     imageUrl,
+    floor,
+    area,
   ];
 }

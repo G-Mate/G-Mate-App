@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
 import '../../../core/robot/robot_sequence.dart';
+import '../domain/floor.dart';
 import 'bloc/place_select_cubit.dart';
 import 'bloc/place_select_state.dart';
 import '../../speech/presentation/bloc/voice_guide_cubit.dart';
@@ -29,7 +30,7 @@ class PlaceSelectPage extends StatelessWidget {
       onCommand: (context, command) {
         if (command == VoiceScripts.listCommand) {
           context.read<VoiceGuideCubit>().say(
-            VoiceScripts.placeList(cubit.state.places),
+            VoiceScripts.placeList(cubit.state.scopedPlaces),
           );
         } else if (command.startsWith(VoiceScripts.placePrefix)) {
           final key = command.substring(VoiceScripts.placePrefix.length);
@@ -39,7 +40,7 @@ class PlaceSelectPage extends StatelessWidget {
       child: BlocListener<PlaceSelectCubit, PlaceSelectState>(
         listenWhen: (a, b) => a.isLoading && !b.isLoading,
         listener: (context, state) => context.read<VoiceGuideCubit>().start(
-          VoiceScripts.placeSelect(state.places),
+          VoiceScripts.placeSelect(state.scopedPlaces),
         ),
         child: _scaffold(context, cubit),
       ),
@@ -61,15 +62,21 @@ class PlaceSelectPage extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _Filters(state: state, cubit: cubit),
+              const SizedBox(height: AppSpacing.lg),
               Expanded(
                 child: places.isEmpty
                     ? GmEmptyState(
                         icon: Icons.search_off_rounded,
                         title: state.places.isEmpty
                             ? '안내할 수 있는 장소가 없어요'
+                            : state.scopedPlaces.isEmpty
+                            ? '${state.area.label}에는 안내할 장소가 없어요'
                             : '찾는 장소가 없어요',
                         message: state.places.isEmpty
                             ? '센터에서 "$placeSequenceTag" 시퀀스를 만들면 여기에 나와요'
+                            : state.scopedPlaces.isEmpty
+                            ? '${state.area == PlaceArea.indoor ? PlaceArea.outdoor.label : PlaceArea.indoor.label}을 골라 보세요'
                             : '다른 이름으로 찾아보세요',
                         action: state.places.isEmpty
                             ? GmButton(
@@ -115,6 +122,39 @@ class PlaceSelectPage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// 층 칩(왼쪽)과 실내·실외 칩(오른쪽). 고른 것에 있는 장소만 아래 목록에 나온다.
+class _Filters extends StatelessWidget {
+  const _Filters({required this.state, required this.cubit});
+
+  final PlaceSelectState state;
+  final PlaceSelectCubit cubit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final floor in state.floors) ...[
+          GmChoiceChip(
+            label: floor.label,
+            selected: floor == state.selectedFloor,
+            onSelected: (_) => cubit.selectFloor(floor),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+        const Spacer(),
+        for (final (i, area) in PlaceArea.values.indexed) ...[
+          if (i > 0) const SizedBox(width: AppSpacing.sm),
+          GmChoiceChip(
+            label: area.label,
+            selected: area == state.area,
+            onSelected: (_) => cubit.selectArea(area),
+          ),
+        ],
+      ],
     );
   }
 }

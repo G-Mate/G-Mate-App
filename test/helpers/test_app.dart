@@ -9,6 +9,8 @@ import 'package:g_mate/core/theme/app_theme.dart';
 import 'package:g_mate/features/admin/data/in_memory_admin_pin_repository.dart';
 import 'package:g_mate/features/admin/domain/admin_pin_repository.dart';
 import 'package:g_mate/features/place/data/sequence_place_repository.dart';
+import 'package:g_mate/features/place/data/robot_floor_repository.dart';
+import 'package:g_mate/features/place/domain/floor_repository.dart';
 import 'package:g_mate/features/place/domain/place_repository.dart';
 import 'package:g_mate/features/speech/data/in_memory_speech_settings_repository.dart';
 import 'package:g_mate/features/speech/domain/speech_settings_repository.dart';
@@ -58,6 +60,7 @@ Future<FakeRobotController> registerTestDependencies({
   getIt
     ..registerSingleton<RobotController>(robot)
     ..registerSingleton<PlaceRepository>(SequencePlaceRepository(robot))
+    ..registerSingleton<FloorRepository>(RobotFloorRepository(robot))
     ..registerSingleton<SpeechSettingsRepository>(
       InMemorySpeechSettingsRepository(),
     )
