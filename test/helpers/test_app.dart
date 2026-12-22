@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:g_mate/app/app.dart';
 import 'package:g_mate/app/di.dart';
 import 'package:g_mate/app/router.dart';
 import 'package:g_mate/core/robot/fake_robot_controller.dart';
+import 'package:g_mate/core/widgets/gm_keep_all_text.dart';
 import 'package:g_mate/core/robot/robot_controller.dart';
 import 'package:g_mate/core/robot/robot_sequence.dart';
-import 'package:g_mate/core/theme/app_theme.dart';
 import 'package:g_mate/features/admin/data/in_memory_admin_pin_repository.dart';
 import 'package:g_mate/features/admin/domain/admin_pin_repository.dart';
+import 'package:g_mate/features/place/data/robot_floor_repository.dart';
 import 'package:g_mate/features/place/data/sequence_place_repository.dart';
+import 'package:g_mate/features/place/domain/floor_repository.dart';
 import 'package:g_mate/features/place/domain/place_repository.dart';
+import 'package:g_mate/features/settings/data/in_memory_app_settings_repository.dart';
+import 'package:g_mate/features/settings/domain/app_settings.dart';
+import 'package:g_mate/features/settings/domain/app_settings_repository.dart';
 import 'package:g_mate/features/speech/data/in_memory_speech_settings_repository.dart';
 import 'package:g_mate/features/speech/domain/speech_settings_repository.dart';
 import 'package:g_mate/features/speech/presentation/bloc/voice_guide_cubit.dart';
@@ -51,6 +57,7 @@ void useTabletView(WidgetTester tester) {
 /// 테스트용 의존성을 새로 등록한다. 장소와 투어는 [sequences]를 가진 Fake 로봇에서 읽는다.
 Future<FakeRobotController> registerTestDependencies({
   List<RobotSequence> sequences = testSequences,
+  AppSettings settings = const AppSettings(),
   Duration stepDelay = const Duration(milliseconds: 100),
 }) async {
   await getIt.reset();
@@ -58,8 +65,12 @@ Future<FakeRobotController> registerTestDependencies({
   getIt
     ..registerSingleton<RobotController>(robot)
     ..registerSingleton<PlaceRepository>(SequencePlaceRepository(robot))
+    ..registerSingleton<FloorRepository>(RobotFloorRepository(robot))
     ..registerSingleton<SpeechSettingsRepository>(
       InMemorySpeechSettingsRepository(),
+    )
+    ..registerSingleton<AppSettingsRepository>(
+      InMemoryAppSettingsRepository(settings),
     )
     ..registerSingleton<AdminPinRepository>(InMemoryAdminPinRepository())
     ..registerSingleton<TourRepository>(SequenceTourRepository(robot));
@@ -77,9 +88,24 @@ Future<void> hearCommand(
   await tester.pump(VoiceGuideCubit.defaultCommandDelay);
 }
 
-/// [initialLocation]에서 시작하는 앱.
-Widget testApp(String initialLocation) => MaterialApp.router(
-  theme: AppTheme.light(),
-  debugShowCheckedModeBanner: false,
-  routerConfig: createRouter(initialLocation: initialLocation),
+/// [initialLocation]에서 시작하는 앱. 실제 앱과 같이 설정(테마)을 불러온다.
+Widget testApp(String initialLocation) => GMateApp(
+  router: createRouter(initialLocation: initialLocation),
+  devVoice: false,
 );
+
+/// 화면에 [text]가 보이는지 찾는다. 단어 단위로 줄바꿈하는 글([GmKeepAllText])도 같은 글로 본다.
+Finder findText(String text) => find.byWidgetPredicate(
+  (w) =>
+      (w is Text && w.data == text) || (w is GmKeepAllText && w.text == text),
+  description: 'text "$text"',
+);
+
+/// [text]를 포함하는 글을 찾는다. 줄바꿈 문자는 띄어쓰기로 본다.
+Finder findTextContaining(String text) {
+  bool has(String? s) => s != null && s.replaceAll('\n', ' ').contains(text);
+  return find.byWidgetPredicate(
+    (w) => (w is Text && has(w.data)) || (w is GmKeepAllText && has(w.text)),
+    description: 'text containing "$text"',
+  );
+}

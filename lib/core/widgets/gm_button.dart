@@ -4,31 +4,31 @@ import '../theme/app_semantic_colors.dart';
 import '../theme/app_tokens.dart';
 
 enum GmButtonVariant {
-  /// 화면의 주 행동 ([안내 시작], [다음]).
+  /// 화면의 주 행동 ([안내 시작], [마침]). 파랑.
   primary,
 
-  /// 보조 행동 ([다시 듣기]). 연한 파랑 면.
+  /// 보조 행동 ([다른 곳 고르기]). 면 색.
   secondary,
 
-  /// 테두리만 있는 버튼 ([처음으로]).
+  /// 윤곽선만 있는 버튼 ([안내 완료]).
   outline,
 
-  /// 멈춤·삭제 ([안내 중지]).
+  /// 멈춤 ([안내 중지]). 빨강.
   danger,
 }
 
 enum GmButtonSize {
-  /// 안내 모드 주 버튼 (64dp).
+  /// 화면 아래 버튼 줄 (88dp, 모서리 12).
   large,
 
-  /// 기본 (56dp).
+  /// 왼쪽 패널 버튼 (72dp, 모서리 10).
   medium,
 
-  /// 관리 모드 전용 (48dp). 방문객 화면에는 쓰지 않는다.
+  /// 관리 모드 전용 (48dp, 모서리 8). 방문객 화면에는 쓰지 않는다.
   small,
 }
 
-/// G-Mate 공통 버튼.
+/// G-Mate 공통 버튼. 장식 없이 면 색과 글자만 쓴다.
 class GmButton extends StatelessWidget {
   const GmButton({
     super.key,
@@ -59,10 +59,10 @@ class GmButton extends StatelessWidget {
     GmButtonSize.small => AppSize.buttonSmall,
   };
 
-  double get _iconSize => switch (size) {
-    GmButtonSize.large => AppSize.iconSm + 4,
-    GmButtonSize.medium => AppSize.iconSm,
-    GmButtonSize.small => AppSize.iconSm,
+  double get _radius => switch (size) {
+    GmButtonSize.large => AppRadius.md,
+    GmButtonSize.medium => 10,
+    GmButtonSize.small => AppRadius.sm,
   };
 
   @override
@@ -72,67 +72,59 @@ class GmButton extends StatelessWidget {
     final text = context.textStyles;
 
     final labelStyle = switch (size) {
-      GmButtonSize.large => text.labelMedium,
-      GmButtonSize.medium => text.labelSmall,
+      GmButtonSize.large => text.labelLarge,
+      GmButtonSize.medium => text.labelMedium,
       GmButtonSize.small => text.labelSmall,
     };
 
     final (Color bg, Color fg, BorderSide side) = switch (variant) {
       GmButtonVariant.primary => (
-        colors.primary,
-        colors.onPrimary,
+        AppColors.primary,
+        Colors.white,
         BorderSide.none,
       ),
       GmButtonVariant.secondary => (
-        colors.primaryContainer,
-        colors.onPrimaryContainer,
+        semantic.fill,
+        colors.onSurface,
         BorderSide.none,
       ),
       GmButtonVariant.outline => (
-        AppColors.glass,
+        Colors.transparent,
         colors.onSurface,
-        const BorderSide(color: AppColors.glassBorder, width: 1.5),
+        BorderSide(color: semantic.textDisabled, width: 2),
       ),
       GmButtonVariant.danger => (
-        semantic.danger,
+        AppColors.danger,
         Colors.white,
         BorderSide.none,
       ),
     };
 
     final style = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(_height * 1.5, _height)),
+      minimumSize: WidgetStatePropertyAll(Size(_height, _height)),
       fixedSize: WidgetStatePropertyAll(Size.fromHeight(_height)),
-      padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(
-          horizontal: size == GmButtonSize.small
-              ? AppSpacing.md
-              : AppSpacing.lg,
-        ),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: AppSpacing.lg - 4),
       ),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(_radius)),
       ),
       side: WidgetStatePropertyAll(side),
       textStyle: WidgetStatePropertyAll(labelStyle),
       elevation: const WidgetStatePropertyAll(0),
       backgroundColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled)
-            ? colors.surfaceContainer
-            : bg,
+        (states) => states.contains(WidgetState.disabled) ? semantic.fill : bg,
       ),
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) =>
             states.contains(WidgetState.disabled) ? semantic.textDisabled : fg,
       ),
-      overlayColor: WidgetStatePropertyAll(fg.withValues(alpha: 0.12)),
+      overlayColor: WidgetStatePropertyAll(fg.withValues(alpha: 0.08)),
     );
 
     final Widget child = loading
         ? SizedBox.square(
-            dimension: _iconSize,
+            dimension: AppSize.iconSm,
             child: CircularProgressIndicator(
               strokeWidth: 3,
               color: semantic.textSecondary,
@@ -142,7 +134,7 @@ class GmButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: _iconSize),
+                Icon(icon, size: AppSize.iconSm),
                 const SizedBox(width: AppSpacing.sm),
               ],
               Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),

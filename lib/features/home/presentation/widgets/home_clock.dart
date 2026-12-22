@@ -5,47 +5,39 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system.dart';
 
-/// 남색 패널 오른쪽 아래의 시계와 날짜. 누르면 화면 전체로 커진다
-/// ([HomeClockFocus]).
+/// 홈 왼쪽 아래의 시각(시:분). 누르면 화면 전체로 커진다 ([HomeClockFocus]).
 class HomeClock extends StatelessWidget {
   const HomeClock({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final text = context.textStyles;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => HomeClockFocus.open(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _Ticking(
-            builder: (now) => Text(
-              _hhmm(now),
-              style: text.displaySmall?.copyWith(
-                color: context.colors.onSurface,
-                fontWeight: FontWeight.w500,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+    return Semantics(
+      button: true,
+      label: '시계 크게 보기',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => HomeClockFocus.open(context),
+        child: _Ticking(
+          builder: (now) => Text(
+            _hhmm(now),
+            style: context.textStyles.displaySmall?.copyWith(
+              fontSize: 44,
+              height: 48 / 44,
+              fontWeight: FontWeight.w400,
+              letterSpacing: -44 * 0.03,
+              color: context.appColors.textSecondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          _Ticking(
-            builder: (now) => Text(
-              _date(now),
-              style: text.bodySmall?.copyWith(
-                color: context.appColors.textSecondary,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// 화면 전체에 크게 띄운 시계. 뒤쪽 화면은 흐리게 가리고, 초와 오전·오후,
-/// 날짜를 함께 보여 준다. 화면을 누르거나 [_autoClose]가 지나면 닫힌다.
+/// 화면 전체에 크게 띄운 시계. 뒤쪽 화면은 흐리게 가리고, 오전·오후, 초, 날짜를
+/// 함께 보여 준다. 화면을 누르거나 [_autoClose]가 지나면 닫힌다.
 class HomeClockFocus extends StatefulWidget {
   const HomeClockFocus({super.key, required this.animation});
 
@@ -72,8 +64,8 @@ class _HomeClockFocusState extends State<HomeClockFocus> {
   /// 키오스크가 시계 화면에 머물러 있지 않도록 저절로 닫는 시간.
   static const _autoClose = Duration(seconds: 30);
   static const _blurSigma = 24.0;
-  static const _scrimAlpha = 0.55;
-  static const _clockWidth = 760.0;
+  static const _scrimAlpha = 0.6;
+  static const _sideInset = 48.0;
   static const _startScale = 0.94;
   static const _riseOffset = 0.04;
 
@@ -116,7 +108,7 @@ class _HomeClockFocusState extends State<HomeClockFocus> {
             sigmaY: _blurSigma * fade.value,
           ),
           child: ColoredBox(
-            color: AppColors.navy.withValues(alpha: _scrimAlpha * fade.value),
+            color: colors.surface.withValues(alpha: _scrimAlpha * fade.value),
             child: child,
           ),
         ),
@@ -134,39 +126,44 @@ class _HomeClockFocusState extends State<HomeClockFocus> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    FadeTransition(
-                      opacity: fade,
-                      child: _Ticking(
-                        builder: (now) => Text(
-                          now.hour < 12 ? '오전' : '오후',
-                          style: text.titleMedium?.copyWith(
-                            color: semantic.textSecondary,
-                            letterSpacing: 2,
-                          ),
+                    _Ticking(
+                      builder: (now) => Text(
+                        now.hour < 12 ? '오전' : '오후',
+                        style: text.titleSmall?.copyWith(
+                          fontSize: 36,
+                          height: 44 / 36,
+                          color: semantic.textSecondary,
                         ),
                       ),
                     ),
-                    SizedBox(
-                      width: _clockWidth,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth:
+                            MediaQuery.sizeOf(context).width - _sideInset * 2,
+                      ),
                       child: FittedBox(
+                        fit: BoxFit.scaleDown,
                         child: _Ticking(
                           builder: (now) => Text.rich(
                             TextSpan(
                               children: [
                                 TextSpan(text: _hhmm(now)),
-                                // 초는 작고 옅게 붙인다.
+                                // 초는 작지 않게, 옅은 보조 글자색으로 떼어 붙인다.
+                                const WidgetSpan(child: SizedBox(width: 48)),
                                 TextSpan(
-                                  text: ' ${_two(now.second)}',
+                                  text: _two(now.second),
                                   style: TextStyle(
-                                    color: colors.primary,
+                                    color: semantic.textSecondary,
                                     fontWeight: FontWeight.w400,
                                   ),
                                 ),
                               ],
                             ),
                             style: text.displayLarge?.copyWith(
+                              fontSize: 232,
+                              height: 256 / 232,
+                              letterSpacing: -232 * 0.04,
                               color: colors.onSurface,
-                              fontWeight: FontWeight.w500,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
@@ -176,27 +173,24 @@ class _HomeClockFocusState extends State<HomeClockFocus> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    FadeTransition(
-                      opacity: fade,
-                      child: Column(
-                        children: [
-                          _Ticking(
-                            builder: (now) => Text(
-                              '${now.year}년 ${_date(now)}',
-                              style: text.headlineSmall?.copyWith(
-                                color: colors.onSurface,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xxl),
-                          Text(
-                            '화면을 누르면 돌아가요',
-                            style: text.bodySmall?.copyWith(
-                              color: semantic.textSecondary,
-                            ),
-                          ),
-                        ],
+                    _Ticking(
+                      builder: (now) => Text(
+                        '${now.year}년 ${_date(now)}',
+                        style: text.headlineLarge?.copyWith(
+                          fontSize: 44,
+                          height: 56 / 44,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: -44 * 0.025,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 64),
+                    Text(
+                      '화면을 누르면 돌아가요',
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: semantic.textSecondary,
+                        height: 36 / 26,
                       ),
                     ),
                   ],

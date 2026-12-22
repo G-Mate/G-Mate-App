@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'robot_channels.dart';
 import 'robot_controller.dart';
 import 'robot_event.dart';
+import 'robot_map.dart';
 import 'robot_sequence.dart';
+import 'robot_speed.dart';
 
 /// Kotlin temi 브리지를 플랫폼 채널로 부르는 실기용 구현.
 class TemiRobotController implements RobotController {
@@ -43,6 +45,22 @@ class TemiRobotController implements RobotController {
   }
 
   @override
+  Future<List<RobotMap>> getMaps() async {
+    final raw =
+        await _method.invokeListMethod<Map<Object?, Object?>>('getMaps') ??
+        const [];
+    return [for (final map in raw) RobotMap.fromMap(map)];
+  }
+
+  @override
+  Future<void> loadMap(String mapId) =>
+      _method.invokeMethod('loadMap', {'id': mapId});
+
+  @override
+  Future<String> describeMaps() async =>
+      await _method.invokeMethod<String>('describeMaps') ?? '';
+
+  @override
   Future<void> playSequence(String id) =>
       _method.invokeMethod('playSequence', {'id': id});
 
@@ -63,6 +81,23 @@ class TemiRobotController implements RobotController {
   @override
   Future<void> finishConversation() =>
       _method.invokeMethod('finishConversation');
+
+  @override
+  Future<void> setGoToSpeed(RobotSpeed speed) =>
+      _method.invokeMethod('setGoToSpeed', {'level': speed.name});
+
+  @override
+  Future<void> setTtsVoice({
+    required bool male,
+    required double speed,
+    required int pitch,
+    required int volume,
+  }) => _method.invokeMethod('setTtsVoice', {
+    'gender': male ? 'male' : 'female',
+    'speed': speed,
+    'pitch': pitch,
+    'volume': volume,
+  });
 
   @override
   Future<void> exitApp({bool resetHome = false}) =>

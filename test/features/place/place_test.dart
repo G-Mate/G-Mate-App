@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/robot/robot_sequence.dart';
 import 'package:g_mate/features/place/domain/place.dart';
+import 'package:g_mate/features/place/domain/region.dart';
 
 RobotSequence _seq(String name, [List<String> tags = const ['이동', '1층']]) =>
     RobotSequence(id: 'id', name: name, tags: tags);
@@ -11,11 +12,20 @@ void main() {
     expect(Place.fromSequence(_seq('1층 모바일로보틱스 동아리실 이동')).name, '모바일로보틱스 동아리실');
   });
 
-  test('이동 태그를 뺀 나머지 태그가 카드 분류다', () {
-    final place = Place.fromSequence(_seq('1층 교장실 이동'));
+  test('이동 태그를 뺀 층·실내외 태그가 지역이 된다', () {
+    final place = Place.fromSequence(
+      _seq('1층 교장실 이동', const ['이동', '1층', '실내']),
+    );
 
-    expect(place.categories, ['1층']);
-    expect(place.meta, '1층');
+    expect(place.regions, ['1층 내부']);
+    expect(place.regionLabel, '1층 내부');
+  });
+
+  test('지역 태그가 없으면 지역도 비어 어느 지역에서나 보인다', () {
+    final place = Place.fromSequence(_seq('교장실', const ['이동']));
+
+    expect(place.regions, isEmpty);
+    expect(Regions.isVisible(place.regions, '2층'), isTrue);
   });
 
   test('태그와 다른 단어는 그대로 둔다', () {

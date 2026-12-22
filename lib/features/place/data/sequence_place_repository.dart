@@ -1,4 +1,3 @@
-import '../../../core/floor_plan/first_floor_layout.dart';
 import '../../../core/robot/robot_controller.dart';
 import '../../../core/robot/robot_sequence.dart';
 import '../domain/place.dart';
@@ -17,13 +16,7 @@ class SequencePlaceRepository implements PlaceRepository {
   Future<List<Place>> getPlaces() async {
     if (!await _robot.isReady()) return const [];
     final sequences = await _robot.getSequences(tag: placeSequenceTag);
-    return [
-      for (final s in sequences)
-        Place.fromSequence(
-          s,
-          mapKey: FirstFloorLayout.roomKeyForName(Place.locationName(s)),
-        ),
-    ];
+    return [for (final s in sequences) Place.fromSequence(s)];
   }
 
   @override

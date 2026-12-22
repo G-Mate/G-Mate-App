@@ -11,21 +11,16 @@ import 'widgets/school_page_view.dart';
 class SchoolOverviewPage extends StatelessWidget {
   const SchoolOverviewPage({super.key});
 
-  /// 글이 너무 길게 늘어지지 않도록 페이지 폭을 묶는다.
-  static const _pageWidth = 1040.0;
-
   @override
   Widget build(BuildContext context) {
-    return GmScaffold(
-      eyebrow: '우리 학교',
+    return GmHeaderScreen(
       title: '학교 개요',
       onBack: () => context.go(AppRoutes.home),
-      // 옆으로 넘기는 링크 줄이 화면 끝까지 펼쳐지도록 여백은 페이지가 직접 둔다.
-      padded: false,
-      body: const SchoolPageView(
+      // 사진 띠가 화면 끝까지 닿도록 여백은 페이지가 직접 둔다.
+      contentPadding: EdgeInsets.zero,
+      child: const SchoolPageView(
         blocks: schoolPageBlocks,
         credit: schoolPageCredit,
-        maxContentWidth: _pageWidth,
       ),
     );
   }

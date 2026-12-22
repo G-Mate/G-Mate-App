@@ -10,17 +10,14 @@ import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
 import '../domain/tour.dart';
 import 'bloc/tour_select_cubit.dart';
-import 'tour_widgets.dart';
 
-/// 학교 투어 - 코스 선택. 코스 카드를 옆으로 넘기며 고른다.
+/// 학교 투어 - 코스 선택. 큰 사진 카드를 옆으로 넘기며 고른다.
 ///
-/// 들어오면 묻는 말과 가운데 코스를 읽고, 카드를 넘기면 가운데 온 코스를
-/// 읽는다. 코스 이름을 말하면 그 코스 확인으로 간다.
+/// 들어오면 묻는 말과 첫 코스를 읽고, 카드를 넘기면 가운데 온 코스를 읽는다.
+/// 코스 이름을 말하면 그 코스 확인으로 간다. 오른쪽에 다음 코스가 살짝 보이고
+/// 화살표 버튼과 점이 옆으로 넘길 수 있음을 알려 준다.
 class TourSelectPage extends StatelessWidget {
   const TourSelectPage({super.key});
-
-  /// 처음 가운데에 오는 코스 (코스가 셋 이상이면 양옆 카드가 보이게 가운데).
-  static int initialIndex(int count) => (count - 1) ~/ 2;
 
   @override
   Widget build(BuildContext context) {
@@ -40,55 +37,48 @@ class TourSelectPage extends StatelessWidget {
         listener: (context, state) {
           final tours = state.tours;
           context.read<VoiceGuideCubit>().start(
-            VoiceScripts.tourSelect(
-              tours,
-              tours.isEmpty ? null : tours[initialIndex(tours.length)],
-            ),
+            VoiceScripts.tourSelect(tours, tours.firstOrNull),
           );
         },
-        child: _scaffold(context),
-      ),
-    );
-  }
-
-  Widget _scaffold(BuildContext context) {
-    return GmScaffold(
-      eyebrow: '학교 투어',
-      title: '어떤 코스로 둘러볼까요?',
-      onBack: () => context.go(AppRoutes.home),
-      body: BlocBuilder<TourSelectCubit, TourSelectState>(
-        builder: (context, state) {
-          if (state.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state.tours.isEmpty) {
-            return GmEmptyState(
-              icon: Icons.flag_outlined,
-              title: '준비된 코스가 없어요',
-              message: '센터에서 "$tourSequenceTag" 시퀀스를 만들면 여기에 나와요',
-              action: GmButton(
-                label: '다시 불러오기',
-                icon: Icons.refresh_rounded,
-                variant: GmButtonVariant.outline,
-                onPressed: context.read<TourSelectCubit>().load,
-              ),
-            );
-          }
-          return _TourCarousel(
-            tours: state.tours,
-            onCenterChanged: (tour) => context.read<VoiceGuideCubit>().say(
-              VoiceScripts.tourCard(tour),
-            ),
-          );
-        },
+        child: GmHeaderScreen(
+          title: '어떤 코스로 둘러볼까요?',
+          onBack: () => context.go(AppRoutes.home),
+          // 카드가 화면 끝까지 펼쳐져야 다음 코스가 살짝 보인다.
+          contentPadding: EdgeInsets.zero,
+          child: BlocBuilder<TourSelectCubit, TourSelectState>(
+            builder: (context, state) {
+              if (state.isLoading) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (state.tours.isEmpty) {
+                return GmEmptyState(
+                  icon: Icons.flag_outlined,
+                  title: '준비된 코스가 없어요',
+                  message: '센터에서 "$tourSequenceTag" 시퀀스를 만들거나, 설정에서 지역을 바꿔 보세요',
+                  action: GmButton(
+                    label: '다시 불러오기',
+                    icon: Icons.refresh_rounded,
+                    variant: GmButtonVariant.outline,
+                    onPressed: context.read<TourSelectCubit>().load,
+                  ),
+                );
+              }
+              return _TourCarousel(
+                tours: state.tours,
+                onCenterChanged: (tour) => context.read<VoiceGuideCubit>().say(
+                  VoiceScripts.tourCard(tour),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }
 }
 
-/// 옆으로 넘기는 코스 카드. 가운데 카드는 크고 밝게, 양옆 카드는 작고
-/// 흐리게 보여 준다. 옆 카드를 누르면 가운데로 옮겨 오고, 가운데 카드를
-/// 누르면 코스 확인으로 간다.
+/// 옆으로 넘기는 코스 카드. 가운데 카드는 또렷하게, 옆 카드는 반투명하게 보인다.
+/// 옆 카드를 누르면 가운데로 옮겨 오고, 가운데 카드를 누르면 코스 확인으로 간다.
 class _TourCarousel extends StatefulWidget {
   const _TourCarousel({required this.tours, required this.onCenterChanged});
 
@@ -102,22 +92,17 @@ class _TourCarousel extends StatefulWidget {
 }
 
 class _TourCarouselState extends State<_TourCarousel> {
-  /// 화면 너비 대비 카드 한 장의 너비.
-  static const _viewportFraction = 0.42;
-
-  /// 가운데에서 한 칸 떨어진 카드의 크기와 진하기.
-  static const _sideScale = 0.88;
-  static const _sideOpacity = 0.45;
-
-  static const _dotSize = 8.0;
-  static const _activeDotLength = 24.0;
+  /// 카드 너비 880, 카드 사이 24 (1280 기준 한 칸 904).
+  static const _cardWidth = 880.0;
+  static const _cardGap = 24.0;
+  static const _photoHeight = 480.0;
+  static const _sideOpacity = 0.5;
   static const _move = Duration(milliseconds: 420);
+  static const _arrowSize = 72.0;
 
-  // 코스가 셋 이상이면 가운데 코스에서 시작해 양옆 카드가 보이게 한다.
-  late int _current = TourSelectPage.initialIndex(widget.tours.length);
+  int _current = 0;
   late final _controller = PageController(
-    viewportFraction: _viewportFraction,
-    initialPage: _current,
+    viewportFraction: (_cardWidth + _cardGap) / 1280,
   );
 
   @override
@@ -141,140 +126,173 @@ class _TourCarouselState extends State<_TourCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final tours = widget.tours;
-    return Column(
+    final semantic = context.appColors;
+    final hasNext = _current < tours.length - 1;
+    return Stack(
       children: [
-        Expanded(
+        Positioned.fill(
+          bottom: 72,
           child: PageView.builder(
             controller: _controller,
             itemCount: tours.length,
-            // 화면 여백 밖으로 넘어가는 옆 카드도 보이게 한다.
-            clipBehavior: Clip.none,
             onPageChanged: (i) {
               setState(() => _current = i);
               widget.onCenterChanged(tours[i]);
             },
-            itemBuilder: (context, i) {
-              final tour = tours[i];
-              return AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  final d = (_page - i).abs().clamp(0.0, 1.0);
-                  return Opacity(
-                    opacity: 1 - (1 - _sideOpacity) * d,
-                    child: Transform.scale(
-                      scale: 1 - (1 - _sideScale) * d,
-                      child: child,
-                    ),
-                  );
-                },
+            itemBuilder: (context, i) => AnimatedBuilder(
+              animation: _controller,
+              builder: (context, child) {
+                final d = (_page - i).abs().clamp(0.0, 1.0);
+                return Opacity(
+                  opacity: 1 - (1 - _sideOpacity) * d,
+                  child: child,
+                );
+              },
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: _cardGap / 2),
                   child: _TourCard(
-                    tour: tour,
+                    tour: tours[i],
+                    showCount: i == _current,
                     onTap: i == _current
-                        ? () => context.push(AppRoutes.tourConfirm(tour.key))
+                        ? () =>
+                              context.push(AppRoutes.tourConfirm(tours[i].key))
                         : () => _goTo(i),
                   ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        // 몇 번째 코스인지 알려 주는 점.
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < tours.length; i++)
-              GestureDetector(
-                onTap: () => _goTo(i),
-                child: AnimatedContainer(
-                  duration: AppDuration.slow,
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xxs,
-                  ),
-                  width: i == _current ? _activeDotLength : _dotSize,
-                  height: _dotSize,
+        // 다음 코스가 있다는 표시: 다음 카드 위의 둥근 화살표.
+        if (hasNext)
+          Positioned(
+            right: 52,
+            top: 340 - GmHeaderScreen.contentTop,
+            child: Semantics(
+              button: true,
+              label: '다음 투어',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _goTo(_current + 1),
+                child: Container(
+                  width: _arrowSize,
+                  height: _arrowSize,
                   decoration: BoxDecoration(
-                    color: i == _current
-                        ? colors.primary
-                        : colors.outlineVariant,
-                    borderRadius: BorderRadius.circular(AppRadius.full),
+                    color: Colors.black.withValues(alpha: 0.6),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      width: 2,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 40,
+                    color: Colors.white,
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+          ),
+        // 몇 번째 코스인지 알려 주는 점.
+        if (tours.length > 1)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 36,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < tours.length; i++)
+                  GestureDetector(
+                    onTap: () => _goTo(i),
+                    child: AnimatedContainer(
+                      duration: AppDuration.slow,
+                      margin: const EdgeInsets.symmetric(horizontal: 6),
+                      width: i == _current ? 36 : 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: i == _current
+                            ? AppColors.primary
+                            : semantic.textDisabled,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
 }
 
-/// 코스 카드: 그림 자리 + 코스 이름 + 소개 + 단계 수.
+/// 코스 카드: 큰 사진 + 코스 이름 + 장소 수.
 class _TourCard extends StatelessWidget {
-  const _TourCard({required this.tour, required this.onTap});
+  const _TourCard({
+    required this.tour,
+    required this.showCount,
+    required this.onTap,
+  });
 
   final Tour tour;
+
+  /// 가운데 카드만 장소 수를 보인다.
+  final bool showCount;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final semantic = context.appColors;
     final text = context.textStyles;
-    final meta = text.labelSmall?.copyWith(color: semantic.textSecondary);
-
+    final count = tour.placeCountLabel;
     return Semantics(
       button: true,
-      label:
-          '${tour.name}, ${tour.description}, '
-          '${tour.stepCount}단계',
+      label: [tour.name, ?count].join(', '),
       excludeSemantics: true,
-      child: Material(
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: _TourCarouselState._cardWidth,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: tourArt(imageUrl: tour.imageUrl)),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(tour.name, style: text.headlineLarge),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      tour.description,
-                      maxLines: 2,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  height: _TourCarouselState._photoHeight,
+                  child: GmPhoto(url: tour.imageUrl),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(
+                    child: Text(
+                      tour.name,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(
+                      style: text.displaySmall,
+                    ),
+                  ),
+                  if (showCount && count != null) ...[
+                    const SizedBox(width: 20),
+                    Text(
+                      count,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w400,
                         color: semantic.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Row(
-                      children: [
-                        GmIcon(
-                          GmIcons.place,
-                          size: AppSize.iconSm,
-                          color: semantic.textSecondary,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text('${tour.stepCount}단계', style: meta),
-                      ],
-                    ),
                   ],
-                ),
+                ],
               ),
             ],
           ),

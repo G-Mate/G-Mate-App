@@ -43,7 +43,7 @@ void main() {
   });
 
   test('홈에서는 메뉴 이름으로 메뉴를 고른다', () {
-    final script = VoiceScripts.home('길 찾기. 가고 싶은 곳까지 데려다 드려요');
+    final script = VoiceScripts.home;
     expect(script.match('길찾기')?.id, VoiceScripts.guideCommand);
     expect(script.match('학교 투어 할래')?.id, VoiceScripts.tourCommand);
     expect(script.match('학교 소개 해 줘')?.id, VoiceScripts.overviewCommand);

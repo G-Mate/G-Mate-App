@@ -4,139 +4,202 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../app/routes.dart';
 import '../../../../core/design_system.dart';
-import '../../../guide/presentation/widgets/keep_all_text.dart';
 import '../../domain/school_page.dart';
 
-/// 학교 개요 페이지. 블록을 웹 페이지처럼 위에서 아래로 그리고, 맨 아래에
-/// 만든 팀을 작게 둔다. 이어진 링크 블록은 옆으로 넘기는 한 줄에 놓는다.
+/// 학교 개요 페이지. 블록을 웹 페이지처럼 위에서 아래로 그린다.
 ///
-/// 글은 가운데 [maxContentWidth] 폭 안에 두지만, 옆으로 넘기는 줄은 화면
-/// 끝까지 펼쳐서 카드가 본문 폭에서 잘리지 않고 화면 밖으로 사라지게 한다.
+/// - 맨 앞 배너: 위에 큰 띠, 그 아래 왼쪽에 큰 학교 이름, 오른쪽에 소개 글.
+///   배너 바로 뒤의 소제목과 글은 이 오른쪽 소개 글로 쓴다.
+/// - 소제목: 큰 제목과 작은 설명.
+/// - 카드: 셋 이하면 한 줄씩(이름 | 설명), 더 많으면 두 칸으로 나눈 줄.
+/// - 링크: 네 칸 QR 카드. 누르면 앱 안에서 연다.
+/// - 맨 아래: 만든 팀 한 줄.
 class SchoolPageView extends StatelessWidget {
   const SchoolPageView({
     super.key,
     required this.blocks,
     this.credit,
-    this.maxContentWidth = 1040,
-    this.minSideInset = AppSpacing.screenHorizontal,
+    this.sideInset = AppSpacing.panelPadding,
   });
 
   final List<SchoolBlock> blocks;
   final String? credit;
 
-  /// 글이 너무 길게 늘어지지 않도록 묶는 본문 폭.
-  final double maxContentWidth;
+  /// 좌우 여백.
+  final double sideInset;
 
-  /// 화면이 좁을 때도 남기는 좌우 여백.
-  final double minSideInset;
+  /// 섹션과 섹션 사이 간격.
+  static const _sectionGap = 56.0;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final content = (width - minSideInset * 2).clamp(0.0, maxContentWidth);
-        final inset = (width - content) / 2;
-        Widget body(Widget child) => Padding(
-          padding: EdgeInsets.symmetric(horizontal: inset),
-          child: child,
-        );
+    final children = <Widget>[];
+    var i = 0;
+    Widget padded(Widget child) => Padding(
+      padding: EdgeInsets.symmetric(horizontal: sideInset),
+      child: child,
+    );
 
-        final children = <Widget>[];
-        for (var i = 0; i < blocks.length; i++) {
-          final block = blocks[i];
-          if (i > 0) children.add(SizedBox(height: _gapBefore(block)));
-          if (block.type != SchoolBlockType.link) {
-            children.add(body(_Block(block: block)));
-            continue;
-          }
-          // 이어진 링크는 옆으로 넘기는 한 줄에.
+    // 맨 앞 배너와 그 뒤의 소개 글.
+    if (blocks.isNotEmpty && blocks.first.type == SchoolBlockType.hero) {
+      final hero = blocks.first;
+      i = 1;
+      if (i < blocks.length && blocks[i].type == SchoolBlockType.heading) i++;
+      var intro = '';
+      if (i < blocks.length && blocks[i].type == SchoolBlockType.text) {
+        intro = blocks[i].body;
+        i++;
+      }
+      children.add(_Hero(block: hero, intro: intro, sideInset: sideInset));
+    }
+
+    for (; i < blocks.length; i++) {
+      final block = blocks[i];
+      switch (block.type) {
+        case SchoolBlockType.heading:
+          children.add(const SizedBox(height: _sectionGap));
+          children.add(padded(_Heading(block: block)));
+        case SchoolBlockType.cards:
+          children.add(const SizedBox(height: 28));
+          children.add(padded(_Cards(cards: block.cards)));
+        case SchoolBlockType.text:
+          children.add(const SizedBox(height: AppSpacing.md));
+          children.add(
+            padded(
+              _Paragraphs(
+                block.body,
+                style: context.textStyles.bodyLarge?.copyWith(
+                  color: context.appColors.textSecondary,
+                ),
+              ),
+            ),
+          );
+        case SchoolBlockType.hero:
+          break;
+        case SchoolBlockType.link:
+          // 이어진 링크는 한 격자로.
           final links = [block];
           while (i + 1 < blocks.length &&
               blocks[i + 1].type == SchoolBlockType.link) {
             links.add(blocks[++i]);
           }
-          children.add(_LinkRow(links: links, inset: inset));
-        }
-        final credit = this.credit;
-        return ListView(
-          padding: const EdgeInsets.only(
-            top: AppSpacing.lg,
-            bottom: AppSpacing.screenVertical,
+          children.add(const SizedBox(height: 32));
+          children.add(padded(_LinkGrid(links: links)));
+      }
+    }
+
+    final credit = this.credit;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.panelPadding),
+      children: [
+        ...children,
+        if (credit != null) ...[
+          const SizedBox(height: 40),
+          Center(
+            child: Text(
+              credit,
+              style: context.textStyles.bodySmall?.copyWith(
+                color: context.appColors.textSecondary,
+              ),
+            ),
           ),
-          children: [
-            ...children,
-            if (credit != null) ...[
-              const SizedBox(height: AppSpacing.xxxl),
-              body(_Credit(credit)),
-            ],
-          ],
-        );
-      },
+        ],
+      ],
     );
   }
-
-  /// 소제목 앞은 넓게 띄워 묶음이 나뉘어 보이게 한다.
-  static double _gapBefore(SchoolBlock block) =>
-      block.type == SchoolBlockType.heading ? AppSpacing.xxxl : AppSpacing.lg;
 }
 
-class _Block extends StatelessWidget {
-  const _Block({required this.block});
-
-  final SchoolBlock block;
-
-  @override
-  Widget build(BuildContext context) => switch (block.type) {
-    SchoolBlockType.hero => _Hero(block: block),
-    SchoolBlockType.heading => _Heading(block: block),
-    SchoolBlockType.text => _Paragraphs(
-      block.body,
-      style: context.textStyles.bodyLarge?.copyWith(
-        color: context.appColors.textSecondary,
-      ),
-    ),
-    SchoolBlockType.cards => _Cards(cards: block.cards),
-    SchoolBlockType.link => _Link(block: block),
-  };
-}
-
-/// 큰 배너: 남색 면 위에 작은 문구와 큰 문구를 가운데 둔다.
+/// 큰 띠 사진 자리와 학교 이름, 소개 글.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.block});
+  const _Hero({
+    required this.block,
+    required this.intro,
+    required this.sideInset,
+  });
 
   final SchoolBlock block;
+  final String intro;
+  final double sideInset;
 
-  static const _height = 320.0;
+  static const _bannerHeight = 264.0;
+  static const _titleWidth = 520.0;
 
   @override
   Widget build(BuildContext context) {
     final text = context.textStyles;
-    return Container(
-      height: _height,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: context.colors.primaryContainer,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _Paragraphs(
-              block.title,
-              alignment: WrapAlignment.center,
-              style: text.headlineSmall?.copyWith(color: Colors.white),
+    final semantic = context.appColors;
+    final lines = intro
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: _bannerHeight,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF2B4FB5), AppColors.primary],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            _Paragraphs(
-              block.body,
-              alignment: WrapAlignment.center,
-              style: text.displaySmall?.copyWith(color: Colors.white),
-            ),
-          ],
+          ),
         ),
-      ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(sideInset, 40, sideInset, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: _titleWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Paragraphs(
+                      block.title,
+                      style: text.bodyMedium?.copyWith(
+                        color: semantic.textSecondary,
+                        fontSize: 26,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GmKeepAllText(
+                      block.body,
+                      style: text.displaySmall?.copyWith(
+                        fontSize: 56,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -56 * 0.025,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 60),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (n, line) in lines.indexed) ...[
+                      if (n > 0) const SizedBox(height: 16),
+                      GmKeepAllText(
+                        line.trim(),
+                        style: text.bodyMedium?.copyWith(
+                          fontSize: 26,
+                          height: 1.5,
+                          color: n == 0
+                              ? context.colors.onSurface
+                              : semantic.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -152,12 +215,21 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Paragraphs(block.title, style: text.headlineMedium),
+        _Paragraphs(
+          block.title,
+          style: text.headlineLarge?.copyWith(
+            fontSize: 46,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         if (block.body.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: 8),
           _Paragraphs(
             block.body,
-            style: text.bodyLarge?.copyWith(
+            style: text.bodyMedium?.copyWith(
+              fontSize: 26,
+              height: 1.3,
               color: context.appColors.textSecondary,
             ),
           ),
@@ -167,72 +239,115 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// 카드 묶음: 넓으면 세 줄, 좁으면 두 줄로 놓는다.
+/// 카드 묶음. 줄마다 위에 가는 선이 있고 높이는 136이다.
+/// 셋 이하면 이름과 설명을 한 줄에, 그보다 많으면 두 칸으로 나눈다.
 class _Cards extends StatelessWidget {
   const _Cards({required this.cards});
 
   final List<SchoolCard> cards;
 
-  static const _wideWidth = 720.0;
+  static const _rowHeight = 136.0;
 
   @override
   Widget build(BuildContext context) {
-    final text = context.textStyles;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= _wideWidth ? 3 : 2;
-        // 한 줄의 카드는 높이를 맞춘다. 마지막 줄의 빈자리는 비워 둔다.
-        return Column(
-          children: [
-            for (var start = 0; start < cards.length; start += columns) ...[
-              if (start > 0) const SizedBox(height: AppSpacing.md),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var k = 0; k < columns; k++) ...[
-                      if (k > 0) const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: start + k < cards.length
-                            ? _CardTile(card: cards[start + k], text: text)
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ],
+    if (cards.length <= 3) {
+      return Column(children: [for (final card in cards) _WideRow(card: card)]);
+    }
+    // 두 칸 격자. 홀수일 때 마지막 빈칸은 비운다.
+    return Column(
+      children: [
+        for (var start = 0; start < cards.length; start += 2)
+          Row(
+            children: [
+              for (var k = 0; k < 2; k++) ...[
+                if (k > 0) const SizedBox(width: 48),
+                Expanded(
+                  child: start + k < cards.length
+                      ? _GridRow(card: cards[start + k])
+                      : const SizedBox(height: _rowHeight),
                 ),
-              ),
+              ],
             ],
-          ],
-        );
-      },
+          ),
+      ],
     );
   }
 }
 
-class _CardTile extends StatelessWidget {
-  const _CardTile({required this.card, required this.text});
+/// 한 줄 가득: 왼쪽에 이름(380), 오른쪽에 설명.
+class _WideRow extends StatelessWidget {
+  const _WideRow({required this.card});
 
   final SchoolCard card;
-  final TextTheme text;
 
   @override
   Widget build(BuildContext context) {
+    final text = context.textStyles;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: _cardDecoration(context),
+      height: _Cards._rowHeight,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.appColors.line)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 380,
+            child: GmKeepAllText(
+              card.title,
+              style: text.headlineMedium?.copyWith(
+                fontSize: 38,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 40),
+          Expanded(
+            child: GmKeepAllText(
+              card.body,
+              style: text.bodyLarge?.copyWith(
+                height: 1.45,
+                color: context.appColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 두 칸 격자의 한 칸: 이름 아래에 설명.
+class _GridRow extends StatelessWidget {
+  const _GridRow({required this.card});
+
+  final SchoolCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.textStyles;
+    return Container(
+      height: _Cards._rowHeight,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.appColors.line)),
+      ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (card.emoji.isNotEmpty) ...[
-            Text(card.emoji, style: text.headlineMedium),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          _Paragraphs(card.title, style: text.titleMedium),
+          GmKeepAllText(
+            card.title,
+            style: text.headlineSmall?.copyWith(
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           if (card.body.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            _Paragraphs(
+            const SizedBox(height: 6),
+            GmKeepAllText(
               card.body,
-              style: text.bodySmall?.copyWith(
+              style: text.bodyMedium?.copyWith(
+                height: 1.3,
                 color: context.appColors.textSecondary,
               ),
             ),
@@ -243,71 +358,81 @@ class _CardTile extends StatelessWidget {
   }
 }
 
-/// 옆으로 넘기는 링크 카드 줄. 화면 끝까지 펼치고, 첫 카드와 마지막 카드는
-/// 본문 여백 선([inset])에 맞춘다. 카드는 화면 가장자리에서 잘린다.
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.links, required this.inset});
+/// 링크 격자: 네 칸 QR 카드.
+class _LinkGrid extends StatelessWidget {
+  const _LinkGrid({required this.links});
 
   final List<SchoolBlock> links;
-  final double inset;
 
-  static const _cardWidth = 440.0;
+  static const _columns = 4;
+  static const _gap = 24.0;
 
   @override
   Widget build(BuildContext context) {
-    // QR 칸 높이가 같아서 카드 높이도 같다.
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.symmetric(horizontal: inset),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (j, link) in links.indexed) ...[
-            if (j > 0) const SizedBox(width: AppSpacing.md),
-            SizedBox(
-              width: _cardWidth,
-              child: _Link(block: link),
+    return Column(
+      children: [
+        for (var start = 0; start < links.length; start += _columns) ...[
+          if (start > 0) const SizedBox(height: _gap),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var k = 0; k < _columns; k++) ...[
+                  if (k > 0) const SizedBox(width: _gap),
+                  Expanded(
+                    child: start + k < links.length
+                        ? _Link(block: links[start + k])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
 
-/// 링크: 누르면 앱 안에서 화면 가득 열고, 휴대폰으로 볼 수 있게 QR 코드도 둔다.
+/// 링크 카드: 큰 QR 코드, 이름, 설명. 누르면 앱 안에서 화면 가득 연다.
 class _Link extends StatelessWidget {
   const _Link({required this.block});
 
   final SchoolBlock block;
 
-  static const _qrSize = 112.0;
+  static const _qrBox = 232.0;
+  static const _qrSize = 216.0;
 
   @override
   Widget build(BuildContext context) {
     final text = context.textStyles;
     final semantic = context.appColors;
-    return Material(
-      color: context.colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(color: context.colors.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    return Semantics(
+      button: true,
+      label: block.title,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => context.push(
           AppRoutes.schoolWeb(url: block.url, title: block.title),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+          decoration: BoxDecoration(
+            color: semantic.fill,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // QR은 흰 바탕이어야 휴대폰이 잘 읽는다.
               Container(
-                padding: const EdgeInsets.all(AppSpacing.xs),
+                width: _qrBox,
+                height: _qrBox,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: QrImageView(
                   data: block.url,
@@ -316,42 +441,25 @@ class _Link extends StatelessWidget {
                   semanticsLabel: '${block.title} QR 코드',
                 ),
               ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(block.title, style: text.titleMedium),
-                    if (block.body.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        block.body,
-                        style: text.bodySmall?.copyWith(
-                          color: semantic.textSecondary,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      children: [
-                        Text(
-                          '눌러서 보기',
-                          style: text.labelSmall?.copyWith(
-                            color: context.colors.primary,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xxs),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          size: AppSize.iconSm,
-                          color: context.colors.primary,
-                        ),
-                      ],
-                    ),
-                  ],
+              const SizedBox(height: 24),
+              GmKeepAllText(
+                block.title,
+                style: text.titleLarge?.copyWith(
+                  fontSize: 30,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
+              if (block.body.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                GmKeepAllText(
+                  block.body,
+                  style: text.bodySmall?.copyWith(
+                    height: 1.3,
+                    color: semantic.textSecondary,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -360,58 +468,13 @@ class _Link extends StatelessWidget {
   }
 }
 
-/// 페이지 맨 아래: 선 하나와 만든 팀 한 줄.
-class _Credit extends StatelessWidget {
-  const _Credit(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: context.colors.outlineVariant)),
-      ),
-      child: Text(
-        text,
-        style: context.textStyles.bodySmall?.copyWith(
-          color: context.appColors.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
-  color: context.colors.surface,
-  borderRadius: BorderRadius.circular(AppRadius.lg),
-  border: Border.all(color: context.colors.outlineVariant),
-);
-
 /// 줄을 바꾼 자리에서 줄을 바꾸고, 한 줄 안에서는 단어 단위로만 줄바꿈한다.
 class _Paragraphs extends StatelessWidget {
-  const _Paragraphs(
-    this.text, {
-    this.style,
-    this.alignment = WrapAlignment.start,
-  });
+  const _Paragraphs(this.text, {this.style});
 
   final String text;
   final TextStyle? style;
-  final WrapAlignment alignment;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: alignment == WrapAlignment.center
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.stretch,
-      children: [
-        for (final line in text.split('\n'))
-          if (line.trim().isNotEmpty)
-            KeepAllText(line.trim(), style: style, alignment: alignment),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => GmKeepAllText(text, style: style);
 }

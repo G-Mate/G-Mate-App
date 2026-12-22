@@ -19,16 +19,17 @@ class AdminPinPage extends StatelessWidget {
       listener: (context, state) => context.go(AppRoutes.adminHome),
       builder: (context, state) {
         final cubit = context.read<AdminPinCubit>();
-        return GmSplitLayout(
-          heroFlex: 5,
-          childFlex: 6,
-          hero: GmHeroPanel(
-            top: GmHeroBackButton(onPressed: () => context.go(AppRoutes.home)),
-            overline: '관리 모드',
+        return GmSideLayout(
+          panel: GmPanel(
+            top: GmBackButton(onPressed: () => context.go(AppRoutes.home)),
             title: 'PIN을\n입력해 주세요',
+            titleStyle: context.textStyles.displayMedium?.copyWith(
+              fontSize: 68,
+              letterSpacing: -68 * 0.035,
+            ),
             subtitle: '선생님과 관리자만 들어갈 수 있어요',
           ),
-          child: Center(
+          right: Center(
             child: PinPad(
               length: state.length,
               entered: state.entered.length,

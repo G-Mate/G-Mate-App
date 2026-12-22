@@ -10,8 +10,8 @@ class PlaceNotFound extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GmScaffold(
-      body: GmEmptyState(
+    return GmScreen(
+      child: GmEmptyState(
         icon: Icons.wrong_location_outlined,
         title: '장소를 찾을 수 없어요',
         action: GmButton(

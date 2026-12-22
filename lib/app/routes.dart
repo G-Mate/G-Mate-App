@@ -28,9 +28,7 @@ abstract final class AppRoutes {
   // 관리 모드
   static const adminPin = '/admin';
   static const adminHome = '/admin/home';
+  static const adminZone = '/admin/zone';
   static const adminTts = '/admin/tts';
   static const adminPinChange = '/admin/pin-change';
-
-  /// 개발용 디자인 시스템 미리보기.
-  static const designGallery = '/design-gallery';
 }

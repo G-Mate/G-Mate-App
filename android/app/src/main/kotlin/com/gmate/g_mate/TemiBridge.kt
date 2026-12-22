@@ -5,13 +5,16 @@ import android.os.Looper
 import com.robotemi.sdk.Robot
 import com.robotemi.sdk.SttLanguage
 import com.robotemi.sdk.TtsRequest
+import com.robotemi.sdk.constants.Gender
 import com.robotemi.sdk.constants.HomeScreenMode
 import com.robotemi.sdk.constants.SequenceCommand
 import com.robotemi.sdk.listeners.OnConversationStatusChangedListener
+import com.robotemi.sdk.navigation.model.SpeedLevel
 import com.robotemi.sdk.listeners.OnRobotReadyListener
 import com.robotemi.sdk.permission.OnRequestPermissionResultListener
 import com.robotemi.sdk.permission.Permission
 import com.robotemi.sdk.sequence.OnSequencePlayStatusChangedListener
+import com.robotemi.sdk.voice.model.TtsVoice
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -46,6 +49,14 @@ class TemiBridge(
 
     /** `onRobotReady(true)`를 받았는지. false면 temi SDK를 부르지 않는다. */
     private var isReady = false
+
+    /**
+     * SETTINGS 권한이 없어 적용하지 못한 설정. 권한을 허용받으면 바로 적용한다.
+     * (이동 속도, 목소리, 음량 모두 SETTINGS 권한이 필요하다.)
+     */
+    private var pendingSpeed: SpeedLevel? = null
+    private var pendingVoice: TtsVoice? = null
+    private var pendingVolume: Int? = null
 
     init {
         methodChannel.setMethodCallHandler(this)
@@ -158,6 +169,35 @@ class TemiBridge(
                     }
                 }.start()
             }
+            "getMaps" -> {
+                // 지도 목록은 temi 센터에 등록된 것이다. 층마다 지도 하나를 쓴다.
+                try {
+                    val maps = (robot.getMapList() ?: emptyList()).map {
+                        mapOf("id" to (property(it, "id") ?: ""), "name" to (property(it, "name") ?: ""))
+                    }
+                    result.success(maps)
+                } catch (t: Throwable) {
+                    android.util.Log.w("GMate", "지도 목록 읽기 실패: ${t.javaClass.simpleName}: ${t.message}")
+                    result.error("MAPS_FAILED", t.message, null)
+                }
+            }
+            "loadMap" -> {
+                val id = call.argument<String>("id")
+                if (id == null) {
+                    result.error(BAD_ARGUMENT, "id가 없습니다", null)
+                    return
+                }
+                robot.loadMap(id)
+                result.success(null)
+            }
+            "describeMaps" -> {
+                // getMapData는 오래 걸릴 수 있어 메인 스레드를 막지 않게 따로 돌린다.
+                Thread {
+                    val text = describeMaps()
+                    android.util.Log.i("GMate", text)
+                    mainHandler.post { result.success(text) }
+                }.start()
+            }
             "playSequence" -> {
                 val id = call.argument<String>("id")
                 if (id == null) {
@@ -174,6 +214,42 @@ class TemiBridge(
             }
             "finishConversation" -> {
                 robot.finishConversation()
+                result.success(null)
+            }
+            "setGoToSpeed" -> {
+                val level = when (call.argument<String>("level")) {
+                    "slow" -> SpeedLevel.SLOW
+                    "medium" -> SpeedLevel.MEDIUM
+                    "high" -> SpeedLevel.HIGH
+                    else -> null
+                }
+                if (level == null) {
+                    result.error(BAD_ARGUMENT, "level이 맞지 않습니다", null)
+                    return
+                }
+                pendingSpeed = level
+                if (!requestSettingsPermission()) {
+                    result.error(NO_PERMISSION, "SETTINGS 권한을 허용하면 적용됩니다", null)
+                    return
+                }
+                applyPendingSettings()
+                result.success(null)
+            }
+            "setTtsVoice" -> {
+                val gender = if (call.argument<String>("gender") == "male") Gender.MALE else Gender.FEMALE
+                val speed = call.argument<Double>("speed")?.toFloat()
+                val pitch = call.argument<Int>("pitch")
+                if (speed == null || pitch == null) {
+                    result.error(BAD_ARGUMENT, "speed나 pitch가 없습니다", null)
+                    return
+                }
+                pendingVoice = TtsVoice(gender, speed, pitch)
+                call.argument<Int>("volume")?.let { pendingVolume = it }
+                if (!requestSettingsPermission()) {
+                    result.error(NO_PERMISSION, "SETTINGS 권한을 허용하면 적용됩니다", null)
+                    return
+                }
+                applyPendingSettings()
                 result.success(null)
             }
             else -> result.notImplemented()
@@ -195,6 +271,7 @@ class TemiBridge(
         if (isReady) {
             becomeKioskApp()
             requestSequencePermission()
+            requestSettingsPermission()
         }
         emit(mapOf("type" to "robotReady", "isReady" to isReady))
     }
@@ -215,6 +292,85 @@ class TemiBridge(
         }
     }
 
+    /** 이동 속도·목소리·음량을 바꾸려면 temi의 SETTINGS 권한이 필요하다. 없으면 허용 요청을 띄운다. */
+    private fun requestSettingsPermission(): Boolean {
+        return try {
+            val granted = robot.checkSelfPermission(Permission.SETTINGS) == Permission.GRANTED
+            if (!granted) robot.requestPermissions(listOf(Permission.SETTINGS), SETTINGS_PERMISSION_REQUEST)
+            android.util.Log.i("GMate", "설정 권한 허용=$granted")
+            granted
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "설정 권한 확인 실패: ${t.javaClass.simpleName}: ${t.message}")
+            false
+        }
+    }
+
+    /** 받아 둔 이동 속도·목소리·음량을 temi에 넘긴다. 하나가 실패해도 나머지는 계속한다. */
+    private fun applyPendingSettings() {
+        pendingSpeed?.let {
+            try {
+                robot.setGoToSpeed(it)
+            } catch (t: Throwable) {
+                android.util.Log.w("GMate", "이동 속도 적용 실패: ${t.javaClass.simpleName}: ${t.message}")
+            }
+        }
+        pendingVoice?.let {
+            try {
+                // false면 이 temi 버전이 목소리 설정을 지원하지 않는다(Global 버전만 지원).
+                android.util.Log.i("GMate", "목소리 적용=${robot.setTtsVoice(it)}")
+            } catch (t: Throwable) {
+                android.util.Log.w("GMate", "목소리 적용 실패: ${t.javaClass.simpleName}: ${t.message}")
+            }
+        }
+        pendingVolume?.let {
+            try {
+                robot.setVolume(it)
+            } catch (t: Throwable) {
+                android.util.Log.w("GMate", "음량 적용 실패: ${t.javaClass.simpleName}: ${t.message}")
+            }
+        }
+    }
+
+    /** [target]의 [name] 값을 getter나 필드에서 읽는다. SDK 모델 클래스의 모양이 바뀌어도 빌드가 깨지지 않게 리플렉션을 쓴다. */
+    private fun property(target: Any, name: String): String? {
+        val getter = "get" + name.replaceFirstChar { it.uppercase() }
+        return try {
+            target.javaClass.getMethod(getter).invoke(target)?.toString()
+        } catch (e: Exception) {
+            try {
+                target.javaClass.getField(name).get(target)?.toString()
+            } catch (e2: Exception) {
+                null
+            }
+        }
+    }
+
+    /** 지도·층·위치 정보를 글로 모은다. zone 같은 분류가 오는지 실기에서 확인하는 진단용이다. */
+    private fun describeMaps(): String {
+        val out = StringBuilder()
+        fun section(title: String, body: () -> Any?) {
+            out.append("[").append(title).append("]\n")
+            try {
+                out.append(body() ?: "(없음)")
+            } catch (t: Throwable) {
+                out.append("읽기 실패: ").append(t.javaClass.simpleName).append(": ").append(t.message)
+            }
+            out.append("\n\n")
+        }
+        section("지도 목록") { robot.getMapList()?.joinToString("\n") }
+        section("층 사용 여부") { robot.isMultiFloorEnabled() }
+        section("현재 층") { robot.getCurrentFloor() }
+        section("전체 층") { robot.getAllFloors()?.joinToString("\n") }
+        section("위치 이름") { robot.locations.joinToString(", ") }
+        section("지도 데이터") {
+            robot.getMapData()?.let { data ->
+                "mapName=${property(data, "mapName")}, mapId=${property(data, "mapId")}\n" +
+                    "locations=${property(data, "locations")}"
+            }
+        }
+        return out.toString().trim()
+    }
+
     /** 이미지 키를 센터가 서명한 주소로 바꾼다. 네트워크가 없거나 실패하면 빈 맵(화면은 아이콘 그림을 씀). */
     private fun signedImageUrls(keys: List<String>): Map<String, String> {
         if (keys.isEmpty()) return emptyMap()
@@ -228,6 +384,8 @@ class TemiBridge(
 
     override fun onRequestPermissionResult(permission: Permission, grantResult: Int, requestCode: Int) {
         android.util.Log.i("GMate", "권한 결과 $permission=${if (grantResult == Permission.GRANTED) "허용" else "거부"}")
+        // 설정 권한을 허용받으면 그동안 못 넘긴 설정을 바로 적용한다.
+        if (permission == Permission.SETTINGS && grantResult == Permission.GRANTED) applyPendingSettings()
     }
 
     /**
@@ -338,6 +496,8 @@ class TemiBridge(
     private companion object {
         const val NOT_READY = "NOT_READY"
         const val BAD_ARGUMENT = "BAD_ARGUMENT"
+        const val NO_PERMISSION = "NO_PERMISSION"
         const val SEQUENCE_PERMISSION_REQUEST = 1001
+        const val SETTINGS_PERMISSION_REQUEST = 1002
     }
 }

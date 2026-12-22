@@ -10,10 +10,10 @@ import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
 import '../../speech/presentation/widgets/idle_home_timer.dart';
-import 'widgets/keep_all_text.dart';
 
-/// 길 찾기 - 도착. 시퀀스가 도착 멘트와 설명을 이미 들려 주었으므로, 도착을
-/// 알리고 장소 설명을 보여 준 뒤 [마침]으로 처음 화면으로 돌아간다.
+/// 길 찾기 - 도착. 시퀀스가 도착 멘트와 설명을 이미 들려 주었으므로, 화면은 장소
+/// 이름과 "도착했어요"만 크게 보이고 [마침]으로 처음 화면으로 돌아간다.
+/// 왼쪽 위 뒤로 가기는 장소 선택으로 간다.
 class ArrivalPage extends StatelessWidget {
   const ArrivalPage({super.key});
 
@@ -41,56 +41,25 @@ class ArrivalPage extends StatelessWidget {
           if (place == null) return const PlaceNotFound();
           return IdleHomeTimer(
             active: true,
-            child: GmSplitLayout(
-              hero: GmHeroPanel(
-                top: const GmStatusIndicator(
-                  label: '안내를 마쳤어요',
-                  type: GmStatusType.success,
-                  onDark: true,
+            child: GmSideLayout(
+              panel: GmPanel(
+                top: GmBackButton(
+                  onPressed: () => context.go(AppRoutes.placeSelect),
                 ),
-                overline: '도착했어요',
                 title: place.name,
+                subtitle: '도착했어요',
               ),
-              child: _Summary(
-                description: place.description,
-                onDone: () => context.go(AppRoutes.home),
+              right: GmPhoto(url: place.imageUrl),
+              bottomBar: GmButton(
+                label: '마침',
+                size: GmButtonSize.large,
+                expanded: true,
+                onPressed: () => context.go(AppRoutes.home),
               ),
             ),
           );
         },
       ),
-    );
-  }
-}
-
-class _Summary extends StatelessWidget {
-  const _Summary({required this.description, required this.onDone});
-
-  final String description;
-  final VoidCallback onDone;
-
-  static const _messageLineHeight = 1.35;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = context.textStyles;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: Center(
-            child: KeepAllText(
-              description.isEmpty ? '도착했어요' : description,
-              alignment: WrapAlignment.center,
-              style: text.displaySmall?.copyWith(height: _messageLineHeight),
-            ),
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: GmButton(label: '마침', onPressed: onDone),
-        ),
-      ],
     );
   }
 }

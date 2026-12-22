@@ -5,6 +5,9 @@ import 'package:drift/drift.dart'
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/database/app_database.dart';
+import 'package:g_mate/core/robot/robot_speed.dart';
+import 'package:g_mate/features/settings/data/drift_app_settings_repository.dart';
+import 'package:g_mate/features/settings/domain/app_settings.dart';
 import 'package:g_mate/features/speech/data/drift_speech_settings_repository.dart';
 import 'package:g_mate/features/speech/domain/speech_settings.dart';
 
@@ -125,6 +128,23 @@ void main() {
     expect(settings.gender, VoiceGender.male);
     expect(settings.volume, 8);
     expect(settings.commandWait, SpeechSettings.defaultCommandWait);
+  });
+
+  test('앱 설정은 저장 전에는 기본값이고, 저장하면 다시 읽는다', () async {
+    final repo = DriftAppSettingsRepository(db);
+    expect(await repo.load(), const AppSettings());
+
+    const settings = AppSettings(
+      region: '1층 내부',
+      speed: RobotSpeed.slow,
+      theme: ThemeChoice.light,
+    );
+    await repo.save(settings);
+    expect(await repo.load(), settings);
+
+    // 전체(null)로 되돌려도 저장된다.
+    await repo.save(settings.copyWith(clearRegion: true));
+    expect((await repo.load()).region, isNull);
   });
 
   test('명령 기다리는 시간을 저장하고 다시 읽는다', () async {

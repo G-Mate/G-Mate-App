@@ -39,16 +39,17 @@ class AdminPinChangePage extends StatelessWidget {
           null => null,
         };
 
-        return GmSplitLayout(
-          heroFlex: 5,
-          childFlex: 6,
-          hero: GmHeroPanel(
-            top: GmHeroBackButton(onPressed: () => context.pop()),
-            overline: 'PIN 변경',
+        return GmSideLayout(
+          panel: GmPanel(
+            top: GmBackButton(onPressed: () => context.pop()),
             title: title,
+            titleStyle: context.textStyles.displayMedium?.copyWith(
+              fontSize: 60,
+              letterSpacing: -60 * 0.035,
+            ),
             subtitle: subtitle,
           ),
-          child: Center(
+          right: Center(
             child: PinPad(
               length: state.length,
               entered: state.entered.length,

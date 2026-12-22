@@ -65,104 +65,114 @@ class TourRunPage extends StatelessWidget {
         final bloc = context.read<TourBloc>();
         final failed = state.phase == TourPhase.failed;
 
-        return GmSplitLayout(
-          hero: GmHeroPanel(
-            top: GmStatusIndicator(
+        return GmSideLayout(
+          panel: GmPanel(
+            top: GmStatusLabel(
               label: failed ? '투어 멈춤' : '투어 진행 중',
-              type: failed ? GmStatusType.warning : GmStatusType.success,
-              onDark: true,
+              color: failed
+                  ? context.appColors.danger
+                  : context.appColors.success,
             ),
-            overline: '학교 투어',
-            title: failed ? '투어를\n이어가지 못했어요' : tour.name,
+            title: failed ? '투어를\n이어가지\n못했어요' : tour.name,
             subtitle: failed ? '잠시 뒤에 다시 시도해 주세요' : '로봇을 따라와 주세요',
-            footer: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                if (failed)
-                  GmButton(
-                    label: '다시 시도',
-                    icon: Icons.replay_rounded,
-                    onPressed: () => bloc.add(const TourRetryRequested()),
-                  )
-                else
+          ),
+          right: Stack(
+            fit: StackFit.expand,
+            children: [
+              tourArt(imageUrl: tour.imageUrl),
+              _Progress(state: state),
+            ],
+          ),
+          bottomBar: Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: GmButton(
+                  label: failed ? '다시 시도' : '투어 마치기',
+                  variant: GmButtonVariant.outline,
+                  size: GmButtonSize.large,
+                  expanded: true,
                   // 끝났는데 temi가 알리지 못하면 [투어 마치기]로 직접 마친다.
-                  GmButton(
-                    label: '투어 마치기',
-                    icon: Icons.check_rounded,
-                    variant: GmButtonVariant.secondary,
-                    onPressed: () => bloc.add(const TourFinishRequested()),
+                  onPressed: () => bloc.add(
+                    failed
+                        ? const TourRetryRequested()
+                        : const TourFinishRequested(),
                   ),
-                GmButton(
+                ),
+              ),
+              const SizedBox(width: GmSideLayout.barGap),
+              Expanded(
+                flex: 7,
+                child: GmButton(
                   label: '투어 중지',
-                  icon: Icons.stop_rounded,
-                  variant: failed
-                      ? GmButtonVariant.outline
-                      : GmButtonVariant.danger,
+                  variant: GmButtonVariant.danger,
+                  size: GmButtonSize.large,
+                  expanded: true,
                   onPressed: () => _confirmStop(context, bloc),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          child: _Progress(state: state, description: tour.description),
         );
       },
     );
   }
 }
 
-/// 진행 상황: 몇 단계째인지 크게, 아래에 진행 막대와 코스 소개.
+/// 진행 상황: 사진 아래에 몇 단계째인지와 진행 막대를 얹는다.
 class _Progress extends StatelessWidget {
-  const _Progress({required this.state, required this.description});
+  const _Progress({required this.state});
 
   final TourState state;
-  final String description;
 
-  static const _barHeight = 12.0;
+  static const _barHeight = 10.0;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final semantic = context.appColors;
     final text = context.textStyles;
     final total = state.totalSteps;
 
     return Semantics(
       label: total > 0 ? '$total단계 중 ${state.step}단계' : '투어 진행 중',
       excludeSemantics: true,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            total > 0 ? '${state.step} / $total 단계' : '준비하고 있어요',
-            textAlign: TextAlign.center,
-            style: text.displayMedium,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(40, 56, 40, 40),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, AppColors.photoScrim],
+            ),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: state.progress),
-              duration: AppDuration.slow,
-              curve: Curves.easeInOut,
-              builder: (context, value, _) => LinearProgressIndicator(
-                value: value,
-                minHeight: _barHeight,
-                color: colors.primary,
-                backgroundColor: colors.outlineVariant,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                total > 0 ? '${state.step} / $total 단계' : '준비하고 있어요',
+                style: text.headlineMedium?.copyWith(color: AppColors.onPhoto),
               ),
-            ),
+              const SizedBox(height: AppSpacing.md),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.full),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: state.progress),
+                  duration: AppDuration.slow,
+                  curve: Curves.easeInOut,
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: _barHeight,
+                    color: AppColors.primary,
+                    backgroundColor: Colors.white24,
+                  ),
+                ),
+              ),
+            ],
           ),
-          if (description.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xl),
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: text.bodyLarge?.copyWith(color: semantic.textSecondary),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

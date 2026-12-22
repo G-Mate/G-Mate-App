@@ -24,12 +24,12 @@ class PinPad extends StatelessWidget {
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
 
-  static const _keyWidth = 104.0;
-  static const _keyHeight = 68.0;
-  static const _keypadWidth = _keyWidth * 3 + AppSpacing.md * 2;
-  static const _cellWidth = 60.0;
-  static const _cellHeight = 72.0;
-  static const _dotSize = 12.0;
+  static const _keyWidth = 136.0;
+  static const _keyHeight = 96.0;
+  static const _keyGap = 12.0;
+  static const _keypadWidth = _keyWidth * 3 + _keyGap * 2;
+  static const _dotSize = 20.0;
+  static const _dotGap = 28.0;
   static const _backspace = '⌫';
 
   static const _keys = [
@@ -52,40 +52,34 @@ class PinPad extends StatelessWidget {
     final colors = context.colors;
     final text = context.textStyles;
 
+    final semantic = context.appColors;
+
     return SizedBox(
       width: _keypadWidth,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 입력 칸: 입력한 칸은 점, 다음 칸은 파랑 테두리.
+          // 입력 표시: 넣은 자리는 꽉 찬 점, 남은 자리는 테두리만 있는 점.
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              for (var i = 0; i < length; i++)
+              for (var i = 0; i < length; i++) ...[
+                if (i > 0) const SizedBox(width: _dotGap),
                 Container(
-                  margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                  width: _cellWidth,
-                  height: _cellHeight,
-                  alignment: Alignment.center,
+                  width: _dotSize,
+                  height: _dotSize,
                   decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    color: i < entered ? colors.onSurface : Colors.transparent,
+                    shape: BoxShape.circle,
                     border: Border.all(
-                      color: i == entered ? colors.primary : colors.surface,
+                      color: i < entered
+                          ? colors.onSurface
+                          : semantic.textDisabled,
                       width: 2,
                     ),
                   ),
-                  child: i < entered
-                      ? Container(
-                          width: _dotSize,
-                          height: _dotSize,
-                          decoration: BoxDecoration(
-                            color: colors.onSurface,
-                            shape: BoxShape.circle,
-                          ),
-                        )
-                      : null,
                 ),
+              ],
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -94,11 +88,11 @@ class PinPad extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: context.appColors.danger),
+            style: text.bodySmall?.copyWith(color: semantic.danger),
           ),
           const SizedBox(height: AppSpacing.md),
           for (var row = 0; row < 4; row++) ...[
-            if (row > 0) const SizedBox(height: AppSpacing.sm),
+            if (row > 0) const SizedBox(height: _keyGap),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -108,26 +102,31 @@ class PinPad extends StatelessWidget {
                     height: _keyHeight,
                     child: k.isEmpty
                         ? null
-                        : TextButton(
-                            onPressed: k == _backspace
-                                ? onBackspace
-                                : () => onDigit(k),
-                            style: TextButton.styleFrom(
-                              foregroundColor: colors.onSurface,
-                              textStyle: text.headlineMedium,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
-                                ),
+                        : Material(
+                            color: semantic.fill,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: k == _backspace
+                                  ? onBackspace
+                                  : () => onDigit(k),
+                              child: Center(
+                                child: k == _backspace
+                                    ? Icon(
+                                        Icons.backspace_outlined,
+                                        size: 36,
+                                        color: colors.onSurface,
+                                        semanticLabel: '지우기',
+                                      )
+                                    : Text(
+                                        k,
+                                        style: text.headlineMedium?.copyWith(
+                                          fontSize: 40,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
                               ),
                             ),
-                            child: k == _backspace
-                                ? const Icon(
-                                    Icons.backspace_outlined,
-                                    size: AppSize.iconMd,
-                                    semanticLabel: '지우기',
-                                  )
-                                : Text(k),
                           ),
                   ),
               ],

@@ -9,7 +9,7 @@ const schoolPageBlocks = [
   SchoolBlock(
     type: SchoolBlockType.hero,
     title: '인성과 감성으로 감동을 만드는',
-    body: '광주소프트웨어마이스터고등학교',
+    body: '광주소프트웨어\n마이스터고등학교',
   ),
 
   SchoolBlock(
@@ -20,8 +20,7 @@ const schoolPageBlocks = [
   SchoolBlock(
     type: SchoolBlockType.text,
     body:
-        '광주소프트웨어마이스터고등학교(GSM)는 소프트웨어 산업에서 일할 '
-        '전문 인재를 기르는 마이스터고등학교예요.\n'
+        '소프트웨어 산업에서 일할 전문 인재를 기르는 마이스터고등학교예요.\n'
         '2015년에 문을 열었고, 학생들은 3년 동안 수업과 프로젝트로 실제 '
         '서비스를 만들며 배워요.',
   ),
@@ -106,8 +105,8 @@ const schoolPageBlocks = [
   ),
   SchoolBlock(
     type: SchoolBlockType.link,
-    title: '입학 안내 (Hello, GSM)',
-    body: '신입생 모집과 원서 접수',
+    title: '입학 안내',
+    body: 'Hello, GSM에서 신입생 모집과 원서 접수',
     url: 'https://www.hellogsm.kr/',
   ),
   SchoolBlock(

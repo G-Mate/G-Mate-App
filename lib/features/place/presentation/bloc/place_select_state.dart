@@ -10,10 +10,12 @@ class PlaceSelectState extends Equatable {
   });
 
   final bool isLoading;
+
+  /// 설정에서 고른 지역의 장소. 지역이 전체이면 모든 장소.
   final List<Place> places;
   final String query;
 
-  /// 검색어로 거른 장소.
+  /// 지역의 장소 중 검색어와 맞는 것.
   List<Place> get visiblePlaces => [
     for (final p in places)
       if (p.matches(query)) p,

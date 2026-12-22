@@ -10,13 +10,15 @@ import '../../speech/presentation/bloc/voice_guide_cubit.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
 import 'bloc/guide_bloc.dart';
-import 'widgets/floor_map.dart';
 
-/// 길 찾기 - 이동 중. 왼쪽에 어디로 가는지 크게, 오른쪽에 층 지도.
+/// 길 찾기 - 이동 중. 왼쪽에 어디로 가는지 크게, 오른쪽에 장소 사진.
 ///
 /// 도착하면 도착·설명으로, [안내 중지]를 누르면 홈으로 간다.
 class GuidingPage extends StatelessWidget {
   const GuidingPage({super.key});
+
+  /// 왼쪽 패널 버튼 사이 간격.
+  static const _buttonGap = 16.0;
 
   @override
   Widget build(BuildContext context) {
@@ -66,66 +68,68 @@ class GuidingPage extends StatelessWidget {
         final failed = state.phase == GuidePhase.failed;
         final bloc = context.read<GuideBloc>();
 
-        return GmSplitLayout(
-          hero: GmHeroPanel(
-            top: GmStatusIndicator(
+        return GmSideLayout(
+          panel: GmPanel(
+            top: GmStatusLabel(
               label: failed ? '이동 멈춤' : '이동 중',
-              type: failed ? GmStatusType.warning : GmStatusType.success,
-              onDark: true,
+              color: failed ? AppColors.danger : AppColors.success,
             ),
-            overline: '장소 안내',
             title: failed
                 ? '${Korean.withRo(place.name)}\n가지 못했어요'
-                : '${Korean.withRo(place.name)}\n안내하고 있어요',
+                : '${Korean.withRo(place.name)}\n안내하고\n있어요',
+            titleStyle: context.textStyles.displayMedium,
             subtitle: failed ? '길이 막혔을 수 있어요' : '로봇을 따라와 주세요',
-            footer: failed
-                ? Wrap(
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.md,
+            bottom: failed
+                ? Row(
                     children: [
-                      GmButton(
-                        label: '다시 시도',
-                        icon: Icons.replay_rounded,
-                        onPressed: () => bloc.add(const GuideRetryRequested()),
+                      Expanded(
+                        child: GmButton(
+                          label: '다시 시도',
+                          expanded: true,
+                          onPressed: () =>
+                              bloc.add(const GuideRetryRequested()),
+                        ),
                       ),
-                      GmButton(
-                        label: '처음으로',
-                        icon: Icons.home_outlined,
-                        variant: GmButtonVariant.outline,
-                        onPressed: () => bloc.add(const GuideStopRequested()),
+                      const SizedBox(width: _buttonGap),
+                      Expanded(
+                        child: GmButton(
+                          label: '처음으로',
+                          variant: GmButtonVariant.outline,
+                          expanded: true,
+                          onPressed: () => bloc.add(const GuideStopRequested()),
+                        ),
                       ),
                     ],
                   )
                 // 끝났는데 temi가 알리지 못하면 [안내 완료]로 직접 넘긴다.
-                : Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
+                : Row(
                     children: [
-                      GmButton(
-                        label: '안내 완료',
-                        icon: Icons.check_rounded,
-                        variant: GmButtonVariant.secondary,
-                        onPressed: () =>
-                            bloc.add(const GuideCompleteRequested()),
+                      Expanded(
+                        child: GmButton(
+                          label: '안내 완료',
+                          variant: GmButtonVariant.outline,
+                          expanded: true,
+                          onPressed: () =>
+                              bloc.add(const GuideCompleteRequested()),
+                        ),
                       ),
-                      GmButton(
-                        label: '안내 중지',
-                        icon: Icons.stop_rounded,
-                        variant: GmButtonVariant.danger,
-                        onPressed: () async {
-                          if (await confirmGuideStop(context)) {
-                            bloc.add(const GuideStopRequested());
-                          }
-                        },
+                      const SizedBox(width: _buttonGap),
+                      Expanded(
+                        child: GmButton(
+                          label: '안내 중지',
+                          variant: GmButtonVariant.danger,
+                          expanded: true,
+                          onPressed: () async {
+                            if (await confirmGuideStop(context)) {
+                              bloc.add(const GuideStopRequested());
+                            }
+                          },
+                        ),
                       ),
                     ],
                   ),
           ),
-          child: FloorMap(
-            destination: place.name,
-            destinationKey: place.mapKey,
-            progress: state.progress,
-          ),
+          right: GmPhoto(url: place.imageUrl),
         );
       },
     );

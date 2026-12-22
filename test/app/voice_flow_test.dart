@@ -38,19 +38,19 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('이곳으로 안내할까요?'), findsOneWidget);
+    expect(findText('이곳으로 안내할까요?'), findsOneWidget);
     expect(spoken, contains('교장실. 이곳으로 안내할까요?'));
 
     await hearCommand(tester, robot, '안내 시작');
     // 평면도 미리보기가 물러난 뒤 이동 중 화면으로 넘어간다.
     for (
       var i = 0;
-      i < 20 && find.textContaining('안내하고 있어요').evaluate().isEmpty;
+      i < 20 && findTextContaining('안내하고 있어요').evaluate().isEmpty;
       i++
     ) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.textContaining('안내하고 있어요'), findsOneWidget);
+    expect(findTextContaining('안내하고 있어요'), findsOneWidget);
     await tester.pump();
     expect(spoken.last, contains('안내 중지라고 말씀해 주세요'));
 
@@ -70,17 +70,17 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
-    await tester.tap(find.text('보건실'));
+    await tester.tap(findText('보건실'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('이곳으로 안내할까요?'), findsOneWidget);
+    expect(findText('이곳으로 안내할까요?'), findsOneWidget);
 
     await hearCommand(tester, robot, '취소');
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('이곳으로 안내할까요?'), findsNothing);
-    expect(find.text('어디로 갈까요?'), findsOneWidget);
+    expect(findText('이곳으로 안내할까요?'), findsNothing);
+    expect(findText('어디로 갈까요?'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
   });
 }
