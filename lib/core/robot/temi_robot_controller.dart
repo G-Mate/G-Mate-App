@@ -6,6 +6,7 @@ import 'robot_event.dart';
 import 'robot_map.dart';
 import 'robot_sequence.dart';
 import 'robot_speed.dart';
+import 'robot_zones.dart';
 
 /// Kotlin temi 브리지를 플랫폼 채널로 부르는 실기용 구현.
 class TemiRobotController implements RobotController {
@@ -55,6 +56,16 @@ class TemiRobotController implements RobotController {
   @override
   Future<void> loadMap(String mapId) =>
       _method.invokeMethod('loadMap', {'id': mapId});
+
+  @override
+  Future<RobotZoneMap> getZoneMap() async {
+    try {
+      final raw = await _method.invokeMapMethod<Object?, Object?>('getZoneMap');
+      return raw == null ? RobotZoneMap.empty : RobotZoneMap.fromMap(raw);
+    } on Object {
+      return RobotZoneMap.empty;
+    }
+  }
 
   @override
   Future<String> describeMaps() async =>
