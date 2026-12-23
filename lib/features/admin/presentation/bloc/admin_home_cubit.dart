@@ -11,10 +11,7 @@ class AdminHomeCubit extends Cubit<void> {
   /// temi 지도·층·위치 정보를 글로 읽는다. 읽지 못하면 이유를 글로 돌려준다.
   Future<String> describeMaps() async {
     try {
-      final text = await _robot.describeMaps();
-      final zones = await _robot.getZoneMap();
-      final all = [if (text.isNotEmpty) text, '[zone]\n${zones.describe()}'];
-      return all.join('\n\n');
+      return await _robot.describeMaps();
     } on Object catch (e) {
       return '읽지 못했습니다: $e';
     }

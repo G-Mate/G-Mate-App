@@ -30,7 +30,6 @@ void main() {
       expect(tags.tourPlacePrefix, '장소:');
       expect(tags.indoor.tag, '실내');
       expect(tags.outdoor.tag, '실외');
-      expect(tags.indoor.zoneName, '내부');
       expect(tags.outdoor.regionSuffix, '외부');
       expect(tags.regionAll, '전체');
       expect(tags.floorLabelOf('1층'), '1층');
@@ -120,6 +119,47 @@ void main() {
         () => RulesParser.parse(_files(tags: broken)),
         throwsA(isA<RulesFormatException>()),
       );
+    });
+
+    group('예전 규칙 파일의 zone 키', () {
+      final base = readAssetRuleFiles().tagRules;
+
+      test('zoneName과 priority가 있어도 오류 없이 무시한다', () {
+        final old = base
+            .replaceFirst(
+              'indoor:\n      regionSuffix: 내부',
+              'indoor:\n      zoneName: 내부\n      regionSuffix: 내부',
+            )
+            .replaceFirst(
+              'outdoor:\n      regionSuffix: 외부',
+              'outdoor:\n      zoneName: 외부\n      regionSuffix: 외부',
+            )
+            .replaceFirst(
+              '  # 보이는 범위',
+              '  priority:\n    place: [zone, tags]\n    tour: [tags, zone]\n\n  # 보이는 범위',
+            );
+        expect(old, contains('zoneName:'));
+        expect(old, contains('priority:'));
+        final rules = RulesParser.parse(_files(tags: old));
+        expect(rules.tags.indoor.regionSuffix, '내부');
+        expect(rules.tags.outdoor.regionSuffix, '외부');
+      });
+
+      test('zone 키가 없어도 통과한다', () {
+        expect(base, isNot(contains('zoneName:')));
+        expect(() => RulesParser.parse(_files(tags: base)), returnsNormally);
+      });
+
+      test('내부와 외부의 지역 이름이 같으면 거절한다', () {
+        final broken = base.replaceFirst(
+          'regionSuffix: 외부',
+          'regionSuffix: 내부',
+        );
+        expect(
+          () => RulesParser.parse(_files(tags: broken)),
+          throwsA(isA<RulesFormatException>()),
+        );
+      });
     });
 
     test('기본값이 범위를 벗어나면 거절한다', () {
