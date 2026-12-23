@@ -63,6 +63,12 @@ class AdminHomePage extends StatelessWidget {
                 ),
               ),
               _SettingRow(
+                icon: Icons.cloud_download_rounded,
+                title: '규칙 파일',
+                description: '음성 명령·태그 규칙·기본값을 규칙 저장소에서 받기',
+                onTap: () => context.push(AppRoutes.adminRules),
+              ),
+              _SettingRow(
                 icon: Icons.lock_rounded,
                 title: 'PIN 변경',
                 description: '관리 모드에 들어가는 PIN',

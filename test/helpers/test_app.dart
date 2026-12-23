@@ -13,6 +13,8 @@ import 'package:g_mate/features/place/data/robot_floor_repository.dart';
 import 'package:g_mate/features/place/data/sequence_place_repository.dart';
 import 'package:g_mate/features/place/domain/floor_repository.dart';
 import 'package:g_mate/features/place/domain/place_repository.dart';
+import 'package:g_mate/features/rules/data/cached_rules_repository.dart';
+import 'package:g_mate/features/rules/domain/rules_repository.dart';
 import 'package:g_mate/features/settings/data/in_memory_app_settings_repository.dart';
 import 'package:g_mate/features/settings/domain/app_settings.dart';
 import 'package:g_mate/features/settings/domain/app_settings_repository.dart';
@@ -21,6 +23,8 @@ import 'package:g_mate/features/speech/domain/speech_settings_repository.dart';
 import 'package:g_mate/features/speech/presentation/bloc/voice_guide_cubit.dart';
 import 'package:g_mate/features/tour/data/sequence_tour_repository.dart';
 import 'package:g_mate/features/tour/domain/tour_repository.dart';
+
+import '../features/rules/rules_fakes.dart';
 
 /// 화면 테스트에 쓰는 센터 시퀀스: 장소 둘과 투어 하나.
 final testSequences = [
@@ -59,6 +63,7 @@ Future<FakeRobotController> registerTestDependencies({
   List<RobotSequence>? sequences,
   AppSettings settings = const AppSettings(),
   Duration stepDelay = const Duration(milliseconds: 100),
+  FakeRulesRemote? rulesRemote,
 }) async {
   await getIt.reset();
   final robot = FakeRobotController(
@@ -74,6 +79,13 @@ Future<FakeRobotController> registerTestDependencies({
     )
     ..registerSingleton<AppSettingsRepository>(
       InMemoryAppSettingsRepository(settings),
+    )
+    ..registerSingleton<RulesRepository>(
+      CachedRulesRepository(
+        remote: rulesRemote ?? FakeRulesRemote(null),
+        store: FakeRulesStore(),
+        assets: FakeRulesAssets(),
+      ),
     )
     ..registerSingleton<AdminPinRepository>(InMemoryAdminPinRepository())
     ..registerSingleton<TourRepository>(SequenceTourRepository(robot));

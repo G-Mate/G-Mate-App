@@ -31,4 +31,5 @@ abstract final class AppRoutes {
   static const adminZone = '/admin/zone';
   static const adminTts = '/admin/tts';
   static const adminPinChange = '/admin/pin-change';
+  static const adminRules = '/admin/rules';
 }

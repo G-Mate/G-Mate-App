@@ -8,6 +8,9 @@ import '../domain/rules_files.dart';
 
 /// 규칙 저장소에서 YAML 세 파일을 받아 온다.
 abstract interface class RulesRemote {
+  /// 규칙 파일을 받는 주소(마지막 `/` 없이).
+  String get baseUrl;
+
   /// 못 받으면 예외를 던진다.
   Future<RulesFiles> fetch();
 }
@@ -16,7 +19,13 @@ abstract interface class RulesRemote {
 abstract interface class RulesStore {
   /// 저장한 것이 없거나 읽지 못하면 null.
   Future<RulesFiles?> read();
-  Future<void> write(RulesFiles files);
+
+  /// 저장한 시각. 저장한 것이 없으면 null.
+  Future<DateTime?> savedAt();
+  Future<void> write(RulesFiles files, DateTime savedAt);
+
+  /// 저장한 규칙을 지운다.
+  Future<void> clear();
 }
 
 /// 앱에 넣어 둔 기본 사본.
@@ -69,6 +78,9 @@ class HttpRulesRemote implements RulesRemote {
   final TextFetcher _fetch;
 
   @override
+  String get baseUrl => _baseUrl;
+
+  @override
   Future<RulesFiles> fetch() async {
     final names = RulesFileNames.all;
     final texts = await Future.wait([
@@ -92,29 +104,52 @@ class FileRulesStore implements RulesStore {
 
   Future<File> _file() async => File('${(await _directory()).path}/$fileName');
 
-  @override
-  Future<RulesFiles?> read() async {
+  Future<Map<Object?, Object?>?> _readJson() async {
     try {
       final file = await _file();
       if (!await file.exists()) return null;
       final json = jsonDecode(await file.readAsString());
-      if (json is! Map) return null;
-      return RulesFiles.fromMap({
-        for (final e in json.entries)
-          if (e.value is String) '${e.key}': e.value as String,
-      });
+      return json is Map ? json : null;
     } on Object {
       return null;
     }
   }
 
   @override
-  Future<void> write(RulesFiles files) async {
+  Future<RulesFiles?> read() async {
+    final files = (await _readJson())?['files'];
+    if (files is! Map) return null;
+    return RulesFiles.fromMap({
+      for (final e in files.entries)
+        if (e.value is String) '${e.key}': e.value as String,
+    });
+  }
+
+  @override
+  Future<DateTime?> savedAt() async {
+    final at = (await _readJson())?['savedAt'];
+    return at is String ? DateTime.tryParse(at) : null;
+  }
+
+  @override
+  Future<void> write(RulesFiles files, DateTime savedAt) async {
     final file = await _file();
     await file.parent.create(recursive: true);
     final temp = File('${file.path}.tmp');
-    await temp.writeAsString(jsonEncode(files.toMap()), flush: true);
+    await temp.writeAsString(
+      jsonEncode({
+        'savedAt': savedAt.toUtc().toIso8601String(),
+        'files': files.toMap(),
+      }),
+      flush: true,
+    );
     await temp.rename(file.path);
+  }
+
+  @override
+  Future<void> clear() async {
+    final file = await _file();
+    if (await file.exists()) await file.delete();
   }
 }
 

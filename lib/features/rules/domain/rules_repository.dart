@@ -1,4 +1,5 @@
 import 'app_rules.dart';
+import 'rules_status.dart';
 
 /// 규칙(음성 명령, 태그 규칙, 설정 기본값)을 가져오는 곳.
 ///
@@ -11,4 +12,13 @@ abstract interface class RulesRepository {
   /// 원격에서 받아 구조를 검사하고 저장한 규칙. 못 받았거나 규칙이 깨졌으면 null이고,
   /// 이미 저장된 규칙은 그대로 둔다. 예외를 던지지 않는다.
   Future<AppRules?> refresh();
+
+  /// [refresh]와 같지만 실패한 이유를 알려 준다. 관리 모드에서 직접 받아 볼 때 쓴다.
+  Future<RulesRefreshResult> refreshNow();
+
+  /// 지금 쓰는 규칙의 출처, 마지막으로 받은 시각, 받는 주소.
+  Future<RulesStatus> status();
+
+  /// 저장해 둔 규칙을 지우고 앱 기본 사본의 규칙을 돌려준다.
+  Future<AppRules> resetToAssets();
 }

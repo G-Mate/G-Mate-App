@@ -6,11 +6,13 @@ import '../features/admin/domain/admin_pin_repository.dart';
 import '../features/admin/presentation/admin_home_page.dart';
 import '../features/admin/presentation/admin_pin_change_page.dart';
 import '../features/admin/presentation/admin_pin_page.dart';
+import '../features/admin/presentation/admin_rules_page.dart';
 import '../features/admin/presentation/admin_tts_page.dart';
 import '../features/admin/presentation/admin_zone_page.dart';
 import '../features/admin/presentation/bloc/admin_home_cubit.dart';
 import '../features/admin/presentation/bloc/admin_pin_change_cubit.dart';
 import '../features/admin/presentation/bloc/admin_pin_cubit.dart';
+import '../features/admin/presentation/bloc/admin_rules_cubit.dart';
 import '../features/admin/presentation/bloc/admin_tts_cubit.dart';
 import '../features/guide/presentation/arrival_page.dart';
 import '../features/guide/presentation/bloc/guide_bloc.dart';
@@ -24,6 +26,7 @@ import '../features/place/presentation/place_confirm_page.dart';
 import '../features/place/presentation/place_select_page.dart';
 import '../features/school/presentation/school_overview_page.dart';
 import '../features/school/presentation/school_web_page.dart';
+import '../features/rules/domain/rules_repository.dart';
 import '../features/settings/domain/app_settings_repository.dart';
 import '../features/settings/presentation/bloc/region_list_cubit.dart';
 import '../features/speech/domain/speech_settings_repository.dart';
@@ -215,6 +218,13 @@ GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
             RegionListCubit(getIt<PlaceRepository>(), getIt<TourRepository>())
               ..load(),
         child: const AdminZonePage(),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.adminRules,
+      builder: (context, state) => BlocProvider(
+        create: (_) => AdminRulesCubit(getIt<RulesRepository>())..load(),
+        child: const AdminRulesPage(),
       ),
     ),
     GoRoute(

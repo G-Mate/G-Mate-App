@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../flutter_test_config.dart';
+import '../features/rules/rules_fakes.dart';
 import 'package:g_mate/app/di.dart';
 import 'package:g_mate/app/routes.dart';
 import 'package:g_mate/core/design_system.dart';
@@ -173,5 +175,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(robot.ttsVoice?.male, isTrue);
+  });
+
+  testWidgets('규칙 파일 화면에서 규칙을 받고 기본 사본으로 되돌린다', (tester) async {
+    useTabletView(tester);
+    final remote = FakeRulesRemote(readAssetRuleFiles());
+    await registerTestDependencies(rulesRemote: remote);
+    await tester.pumpWidget(testApp(AppRoutes.adminHome));
+    await tester.pumpAndSettle();
+
+    await tester.tap(findText('규칙 파일'));
+    await tester.pumpAndSettle();
+    expect(findText('앱 기본 사본'), findsOneWidget);
+    expect(findText('받은 적 없음'), findsOneWidget);
+    expect(findText('https://example.test/rules'), findsOneWidget);
+
+    await tester.tap(findText('지금 받기'));
+    await tester.pumpAndSettle();
+    expect(findText('새 규칙을 저장했어요'), findsOneWidget);
+    expect(findText('원격에서 받음'), findsOneWidget);
+    expect(findText('받은 적 없음'), findsNothing);
+
+    remote.result = null;
+    await tester.tap(findText('지금 받기'));
+    await tester.pumpAndSettle();
+    expect(findTextContaining('받지 못했어요'), findsOneWidget);
+    expect(findTextContaining('네트워크에 연결하지 못했어요'), findsOneWidget);
+
+    await tester.tap(findText('기본 사본으로 되돌리기'));
+    await tester.pumpAndSettle();
+    expect(findText('기본 사본으로 되돌릴까요?'), findsOneWidget);
+    await tester.tap(findText('취소'));
+    await tester.pumpAndSettle();
+    expect(findText('기본 사본으로 되돌렸어요'), findsNothing);
+
+    await tester.tap(findText('기본 사본으로 되돌리기'));
+    await tester.pumpAndSettle();
+    await tester.tap(findText('되돌리기'));
+    await tester.pumpAndSettle();
+    expect(findText('기본 사본으로 되돌렸어요'), findsOneWidget);
+    expect(findText('앱 기본 사본'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
