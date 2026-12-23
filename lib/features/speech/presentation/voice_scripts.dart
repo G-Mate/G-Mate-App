@@ -107,7 +107,8 @@ abstract final class VoiceScripts {
       hint: hint == null ? null : _fill(hint, vars),
       commands: [..._fixedCommands(screen), ...extraCommands],
       waitBeforeHint: wait == null ? null : Duration(milliseconds: wait),
-      hintRepeats: rules.hintRepeats,
+      hintRepeats:
+          rules.hintRepeats ?? AppRules.current.defaults.listening.hintRepeats,
     );
   }
 
