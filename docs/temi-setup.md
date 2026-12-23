@@ -6,7 +6,7 @@ temi에 앱을 올려 실제로 안내하기까지의 순서와, 코드에 아�
 
 장소 이동과 투어는 temi 센터(조직 Gleave)에서 만든 **시퀀스**로 관리합니다. 이동, 안내 멘트(TTS), 영상은 시퀀스 안에서 정하고, 앱은 시퀀스 목록을 불러와 보여 주고 id로 재생하며 진행만 표시합니다. 시퀀스는 조직 안 모든 temi에 공유되고 temi에 저장돼 오프라인에서도 id로 부를 수 있습니다.
 
-- Kotlin `TemiBridge`가 temi SDK로 `getAllSequences(tags)`, `playSequence(id, withoutUI = true)`, `controlSequence(STOP)`, `speak`, `cancelAllTtsRequests`, `askQuestion`, `finishConversation`을 부르고, 준비·시퀀스 재생 상태와 단계·TTS 상태·알아들은 말·대화 상태를 `gmate/robot/events`로 보냅니다.
+- Kotlin `TemiBridge`가 temi SDK로 `getAllSequences(tags)`, `playSequence(id, withPlayer = false)`, `controlSequence(STOP)`, `speak`, `cancelAllTtsRequests`, `askQuestion`, `finishConversation`을 부르고, 준비·시퀀스 재생 상태와 단계·TTS 상태·알아들은 말·대화 상태를 `gmate/robot/events`로 보냅니다.
 - 센터 시퀀스 태그: 길 찾기는 `이동`, 학교 투어는 `투어`(`lib/core/robot/robot_sequence.dart`의 `placeSequenceTag`, `tourSequenceTag`). 태그가 맞는 시퀀스가 장소·코스 목록에 나옵니다. 나머지 태그는 지역이 됩니다(아래 `지역`).
 - 장소 이름은 시퀀스 이름에서 태그와 같은 단어(`이동`, `1층` 등)를 뺀 것이고, 설명은 시퀀스 설명을 씁니다. 장소·투어 사진은 시퀀스에 등록한 이미지입니다.
 - 진행은 `OnSequencePlayStatusChangedListener`가 알려 주는 상태(준비·재생·IDLE·오류)와 단계(`onSequenceStepChanged`)로 보여 줍니다. 재생 중 IDLE이 오면 끝난 것으로 보고 도착(투어는 투어 끝)으로 넘어갑니다.
@@ -69,7 +69,7 @@ SDK의 `SequenceModel`에는 단계별 장소 필드가 없어서, 투어가 들
 
 | 항목 | 지금 | 할 일 |
 | --- | --- | --- |
-| 재생 화면 | `playSequence(id, withoutUI = true)`로 temi 재생 화면 없이 재생하도록 요청함 | 실기에서 앱 화면이 가려지지 않는지 확인. 가리면 다른 방법을 정함 |
+| 재생 화면 | `playSequence(id, withPlayer = false)`로 temi 시퀀스 플레이어 패널(일시정지·재생·이전·다음) 없이 재생하도록 요청함. 센터에서 시퀀스에 넣은 이미지·영상 단계의 화면은 시퀀스 내용이라 막지 못할 수 있음 | 실기에서 플레이어 패널이 뜨지 않는지, 이미지·영상 단계 때 앱이 가려지는지 확인. 가리면 다른 방법을 정함 |
 | 투어 태그 | 투어 시퀀스는 `투어` 태그로 구분함 | 센터에서 쓰는 태그와 다르면 `tourSequenceTag`를 맞춤 |
 | 다른 층 장소 | 1층만 안내. 다른 층 장소를 물으면 찾지 못함 | 필요해지면 위치를 말로 알려 주거나 엘리베이터까지 안내할지 정함 |
 | 이동 속도·음성 적용 범위 | 값은 temi에 넘기지만 시퀀스 재생 안의 이동·멘트에도 적용되는지 모름 | 실기에서 확인하고, 적용되지 않으면 시퀀스 쪽에서 정함 |
@@ -86,3 +86,4 @@ SDK의 `SequenceModel`에는 단계별 장소 필드가 없어서, 투어가 들
 - 상단 바(`hideTopBar(false)`와 매니페스트 `UI_FLAG=1`): 앱을 켠 직후 모양이 어떤지(없음 / 접힌 손잡이 / 펼쳐짐), 쓸어내리면 펼쳐지는지, 펼쳤을 때 설정·전원 메뉴로 나갈 수 있는지, 안내 중·도착 뒤·홈 복귀 뒤에도 같은 모양인지. 펼쳐져 있으면 `hideTopBar(true)`로 바꿔 본다. `completely` 인자의 뜻은 문서가 아니라 SDK 코드(기본값 false)로만 확인했다.
 - `OVERRIDE_CONVERSATION_LAYER`: 호출어 뒤 temi 기본 "듣는 중" 화면이 사라지는지, 그때 앱 음성 명령(`askQuestion`, 호출어로 시작한 말)이 그대로 알아들어지는지. 호출어로 시작한 말은 앱이 `askQuestion`을 부르지 않아 앱 화면에 듣는 중 표시가 없다.
 - `OPEN_WITHOUT_INTERNET`: 와이파이를 끈 채 앱을 켜서 열리는지, 규칙 파일·센터 시퀀스가 저장본/기본 사본으로 동작하는지.
+- 시퀀스 재생 중 temi 플레이어 패널(일시정지·재생·이전·다음)이 뜨는지(`withPlayer = false`), 시퀀스의 이미지·영상 단계 때 temi 화면이 앱을 가리는지, 끝난 뒤 앱이 다시 보이는지

@@ -216,8 +216,9 @@ class TemiBridge(
                     result.error(BAD_ARGUMENT, "id가 없습니다", null)
                     return
                 }
-                // withoutUI=true: temi의 시퀀스 재생 화면을 띄우지 않고 앱 화면을 그대로 둔다.
-                robot.playSequence(id, true)
+                // 두 번째 인자는 withPlayer(SDK 1.138.0 jar 확인)다. true면 temi의 시퀀스 플레이어
+                // 패널(일시정지·재생·이전·다음)을 띄우므로 앱 화면을 그대로 두려고 false로 부른다.
+                robot.playSequence(id, false)
                 result.success(null)
             }
             "stopSequence" -> {
