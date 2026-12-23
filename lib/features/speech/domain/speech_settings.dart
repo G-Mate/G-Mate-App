@@ -1,5 +1,8 @@
 import 'package:equatable/equatable.dart';
 
+import '../../rules/domain/app_defaults.dart';
+import '../../rules/domain/app_rules.dart';
+
 enum VoiceGender {
   female('여성'),
   male('남성');
@@ -21,18 +24,36 @@ class SpeechSettings extends Equatable {
     this.commandWait = defaultCommandWait,
   });
 
-  static const minSpeed = 0.5;
-  static const maxSpeed = 2.0;
-  static const minPitch = -10;
-  static const maxPitch = 10;
-  static const minVolume = 0;
-  static const maxVolume = 10;
+  /// 규칙 저장소 app-defaults.yaml(`defaults.voice`)의 기본값으로 만든 설정.
+  /// 저장한 설정이 없을 때 쓴다.
+  factory SpeechSettings.initial() {
+    final d = AppRules.current.defaults;
+    return SpeechSettings(
+      gender: d.voiceGender == 'male' ? VoiceGender.male : VoiceGender.female,
+      speed: d.voiceSpeed.defaultValue,
+      pitch: d.voicePitch.defaultValue,
+      volume: d.voiceVolume.defaultValue,
+      commandWait: Duration(seconds: d.commandWaitSeconds.defaultValue),
+    );
+  }
+
+  /// 선택 범위. 값은 app-defaults.yaml에서 읽는다.
+  static AppDefaults get _defaults => AppRules.current.defaults;
+  static double get minSpeed => _defaults.voiceSpeed.min;
+  static double get maxSpeed => _defaults.voiceSpeed.max;
+  static int get minPitch => _defaults.voicePitch.min;
+  static int get maxPitch => _defaults.voicePitch.max;
+  static int get minVolume => _defaults.voiceVolume.min;
+  static int get maxVolume => _defaults.voiceVolume.max;
 
   /// 화면 글을 읽은 뒤 방문객이 누르지 않으면 할 수 있는 말을 안내하기까지
-  /// 기다리는 시간.
+  /// 기다리는 시간의 내장 기본값. 앱이 쓰는 값은 [SpeechSettings.initial]이 읽는
+  /// app-defaults.yaml 값이고, 이 값과 같은지 테스트로 확인한다.
   static const defaultCommandWait = Duration(seconds: 3);
-  static const minCommandWait = Duration(seconds: 1);
-  static const maxCommandWait = Duration(seconds: 10);
+  static Duration get minCommandWait =>
+      Duration(seconds: _defaults.commandWaitSeconds.min);
+  static Duration get maxCommandWait =>
+      Duration(seconds: _defaults.commandWaitSeconds.max);
 
   final VoiceGender gender;
 

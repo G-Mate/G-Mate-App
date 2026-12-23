@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
+import '../../../rules/domain/app_rules.dart';
 import '../bloc/voice_guide_cubit.dart';
 import '../bloc/voice_guide_state.dart';
 
@@ -18,16 +19,18 @@ class IdleHomeTimer extends StatefulWidget {
   const IdleHomeTimer({
     super.key,
     required this.active,
-    this.delay = defaultDelay,
+    this.delay,
     required this.child,
   });
 
-  /// 아무 명령이 없을 때 홈으로 돌아가기까지 기다리는 시간.
-  static const defaultDelay = Duration(seconds: 10);
+  /// 아무 명령이 없을 때 홈으로 돌아가기까지 기다리는 시간. app-defaults.yaml(`timers.idleHomeSeconds`).
+  static Duration get defaultDelay => AppRules.current.defaults.idleHome;
 
   /// 안내를 마친 상태인지. false면 세지 않는다.
   final bool active;
-  final Duration delay;
+
+  /// 홈으로 돌아가기까지 기다리는 시간. null이면 [defaultDelay].
+  final Duration? delay;
   final Widget child;
 
   @override
@@ -56,7 +59,7 @@ class _IdleHomeTimerState extends State<IdleHomeTimer> {
     if (!mounted || !widget.active) return;
     final phase = context.read<VoiceGuideCubit>().state.phase;
     if (phase != VoicePhase.idle) return;
-    _timer = Timer(widget.delay, _goHome);
+    _timer = Timer(widget.delay ?? IdleHomeTimer.defaultDelay, _goHome);
   }
 
   void _goHome() {

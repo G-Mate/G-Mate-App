@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/design_system.dart';
+import '../../rules/domain/app_rules.dart';
 import '../../speech/presentation/voice_guide_scope.dart';
 import '../../speech/presentation/voice_scripts.dart';
 import 'widgets/home_clock.dart';
@@ -18,7 +19,8 @@ class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   /// 방문객이 우연히 들어가지 않도록 길게 누르는 시간.
-  static const adminHoldDuration = Duration(seconds: 3);
+  /// app-defaults.yaml(`timers.adminHoldSeconds`)에서 읽는다.
+  static Duration get adminHoldDuration => AppRules.current.defaults.adminHold;
 
   /// 메뉴 줄 높이: 위아래 줄 200, 가운데 줄 400 (1280x800 기준).
   static const _sideRowFlex = 2;

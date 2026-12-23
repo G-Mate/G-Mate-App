@@ -16,7 +16,8 @@ AppRules loadAssetRules() => RulesParser.parse(readAssetRuleFiles());
 
 /// assets/rules의 YAML 세 파일.
 RulesFiles readAssetRuleFiles() {
-  String read(String name) => File('assets/rules/$name').readAsStringSync();
+  String read(String name) =>
+      File('assets/rules/$name').readAsStringSync().replaceAll('\r\n', '\n');
   return RulesFiles(
     voiceCommands: read(RulesFileNames.voiceCommands),
     tagRules: read(RulesFileNames.tagRules),
