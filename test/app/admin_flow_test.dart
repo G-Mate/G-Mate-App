@@ -125,7 +125,7 @@ void main() {
   testWidgets('지역을 고르면 그 지역의 장소와 투어만 보인다', (tester) async {
     useTabletView(tester);
     await registerTestDependencies(
-      sequences: const [
+      sequences: [
         RobotSequence(
           id: 'a',
           name: '교무실',

@@ -6,7 +6,7 @@ import 'package:g_mate/features/tour/domain/tour.dart';
 import 'package:g_mate/features/tour/domain/tour_repository.dart';
 import 'package:g_mate/features/tour/presentation/bloc/tour_bloc.dart';
 
-const _tour = RobotSequence(
+final _tour = RobotSequence(
   id: 'seq-first',
   name: '첫 방문 코스',
   description: '대표 장소를 둘러봐요',
@@ -19,7 +19,7 @@ void main() {
 
   FakeRobotController fake({
     Duration stepDelay = const Duration(milliseconds: 10),
-  }) => FakeRobotController(sequences: const [_tour], stepDelay: stepDelay);
+  }) => FakeRobotController(sequences: [_tour], stepDelay: stepDelay);
 
   setUp(() => robot = fake());
   tearDown(() => robot.dispose());

@@ -9,7 +9,7 @@ import 'robot_speed.dart';
 import 'robot_zones.dart';
 
 /// 로봇 없이 개발할 때 쓰는 예시 시퀀스.
-const fakeSequences = [
+final fakeSequences = [
   RobotSequence(
     id: 'fake-science-lab',
     name: '과학실',
@@ -79,12 +79,12 @@ const fakeMaps = [RobotMap(id: 'fake-map-1f', name: '1floor')];
 /// 음성 인식은 [hearSpeech]로 방문객의 말을 흉내 낸다.
 class FakeRobotController implements RobotController {
   FakeRobotController({
-    this.sequences = fakeSequences,
+    List<RobotSequence>? sequences,
     this.maps = fakeMaps,
     this.zoneMap = fakeZoneMap,
     this.stepDelay = const Duration(milliseconds: 500),
     this.listenDuration = const Duration(seconds: 5),
-  });
+  }) : sequences = sequences ?? fakeSequences;
 
   /// 센터에서 받은 것처럼 돌려주는 시퀀스.
   final List<RobotSequence> sequences;
