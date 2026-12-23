@@ -2,6 +2,8 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/robot/fake_robot_controller.dart';
 import 'package:g_mate/core/robot/robot_event.dart';
+import 'package:g_mate/features/rules/domain/app_defaults.dart';
+import 'package:g_mate/features/rules/domain/app_rules.dart';
 import 'package:g_mate/features/speech/data/in_memory_speech_settings_repository.dart';
 import 'package:g_mate/features/speech/domain/speech_settings.dart';
 import 'package:g_mate/features/speech/domain/voice_script.dart';
@@ -72,6 +74,116 @@ void main() {
       expect(cubit.state.phase, VoicePhase.idle);
       cubit.close();
       robot.dispose();
+    });
+  });
+
+  group('듣기 기준(규칙 파일 값)', () {
+    late AppRules saved;
+    setUp(() => saved = AppRules.current);
+    tearDown(() => AppRules.use(saved));
+
+    void useListening(VoiceListening listening) {
+      final base = AppRules.current;
+      AppRules.use(
+        AppRules(
+          voice: base.voice,
+          tags: base.tags,
+          defaults: AppDefaults(
+            region: base.defaults.region,
+            robotSpeed: base.defaults.robotSpeed,
+            theme: base.defaults.theme,
+            voiceGender: base.defaults.voiceGender,
+            voiceSpeed: base.defaults.voiceSpeed,
+            voicePitch: base.defaults.voicePitch,
+            voiceVolume: base.defaults.voiceVolume,
+            commandWaitSeconds: base.defaults.commandWaitSeconds,
+            idleHome: base.defaults.idleHome,
+            adminHold: base.defaults.adminHold,
+            listening: listening,
+          ),
+        ),
+      );
+    }
+
+    test('commandDelayMs만큼 보여 준 뒤 수행한다', () {
+      useListening(const VoiceListening(commandDelay: Duration(seconds: 2)));
+      fakeAsync((async) {
+        setUpAll(async);
+        cubit.start(script);
+        async.elapse(step * 3 + wait + step);
+        robot.hearSpeech('장소 목록');
+        async.flushMicrotasks();
+        async.elapse(const Duration(milliseconds: 1900));
+        expect(cubit.state.command, isNull);
+        async.elapse(const Duration(milliseconds: 200));
+        expect(cubit.state.command, 'list');
+        cubit.close();
+        robot.dispose();
+      });
+    });
+
+    test('짧은 문구는 문장 속에 있으면 무시하고 그 말만 하면 맞는다', () {
+      useListening(const VoiceListening(minPhraseLength: 3));
+      const shortScript = VoiceScript(
+        hint: '취소라고 말씀해 주세요.',
+        commands: [
+          VoiceCommand('cancel', ['취소']),
+        ],
+      );
+      fakeAsync((async) {
+        setUpAll(async);
+        cubit.start(shortScript);
+        async.elapse(wait + step);
+        robot.hearSpeech('음 취소할게요');
+        async.flushMicrotasks();
+        expect(cubit.state.phase, isNot(VoicePhase.recognized));
+        robot.hearSpeech('취소');
+        async.flushMicrotasks();
+        expect(cubit.state.phase, VoicePhase.recognized);
+        async.elapse(VoiceGuideCubit.defaultCommandDelay);
+        expect(cubit.state.command, 'cancel');
+        cubit.close();
+        robot.dispose();
+      });
+    });
+
+    test('acceptUnpromptedSpeech가 false면 묻는 중이 아닐 때 온 말은 무시한다', () {
+      useListening(const VoiceListening(acceptUnpromptedSpeech: false));
+      fakeAsync((async) {
+        setUpAll(async);
+        cubit.start(script);
+        async.elapse(step * 3);
+        expect(cubit.state.phase, VoicePhase.waiting);
+        robot.hearSpeech('장소 목록');
+        async.flushMicrotasks();
+        async.elapse(VoiceGuideCubit.defaultCommandDelay * 2);
+        expect(cubit.state.phase, VoicePhase.waiting);
+        expect(cubit.state.command, isNull);
+
+        // 앱이 묻는 중에 온 말은 받는다.
+        async.elapse(const Duration(milliseconds: 700));
+        expect(cubit.state.phase, VoicePhase.listening);
+        robot.hearSpeech('장소 목록');
+        async.flushMicrotasks();
+        async.elapse(VoiceGuideCubit.defaultCommandDelay);
+        expect(cubit.state.command, 'list');
+        cubit.close();
+        robot.dispose();
+      });
+    });
+
+    test('acceptUnpromptedSpeech가 true(기본)면 묻는 중이 아닐 때도 받는다', () {
+      fakeAsync((async) {
+        setUpAll(async);
+        cubit.start(script);
+        async.elapse(step * 3);
+        robot.hearSpeech('장소 목록');
+        async.flushMicrotasks();
+        async.elapse(VoiceGuideCubit.defaultCommandDelay);
+        expect(cubit.state.command, 'list');
+        cubit.close();
+        robot.dispose();
+      });
     });
   });
 

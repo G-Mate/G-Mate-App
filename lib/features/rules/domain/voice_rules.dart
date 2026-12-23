@@ -53,7 +53,7 @@ class ScreenVoiceRules extends Equatable {
     this.intro = const [],
     this.hint,
     this.waitBeforeHintMs,
-    this.hintRepeats = 2,
+    this.hintRepeats,
     this.commands = const [],
     this.dynamicCommands = const [],
   });
@@ -61,7 +61,9 @@ class ScreenVoiceRules extends Equatable {
   final List<VoiceLineRule> intro;
   final String? hint;
   final int? waitBeforeHintMs;
-  final int hintRepeats;
+
+  /// 화면이 따로 정하지 않으면(null) app-defaults의 `defaults.voice.hintRepeats`를 쓴다.
+  final int? hintRepeats;
   final List<VoiceCommandRule> commands;
   final List<DynamicCommandRule> dynamicCommands;
 

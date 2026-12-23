@@ -18,6 +18,42 @@ class NumRange<T extends num> extends Equatable {
   List<Object?> get props => [defaultValue, min, max];
 }
 
+/// 음성을 듣고 거르는 기준(app-defaults.yaml의 `defaults.voice`).
+/// 파일에 없으면 [VoiceListening]의 기본값으로 동작한다.
+class VoiceListening extends Equatable {
+  const VoiceListening({
+    this.hintRepeats = 2,
+    this.commandDelay = const Duration(milliseconds: 1200),
+    this.speakTimeout = const Duration(seconds: 30),
+    this.minPhraseLength = 3,
+    this.acceptUnpromptedSpeech = true,
+  });
+
+  /// 화면 대본이 따로 정하지 않았을 때, 대답이 없으면 안내를 몇 번까지 하는지.
+  final int hintRepeats;
+
+  /// 명령을 알아들은 뒤 알아들은 말을 보여 주고 수행하기까지 기다리는 시간.
+  final Duration commandDelay;
+
+  /// 읽는 말이 끝났다는 신호가 없을 때 기다리는 최대 시간.
+  final Duration speakTimeout;
+
+  /// 이보다 짧은 명령 문구(띄어쓰기·부호를 뺀 길이)는 들린 말 전체가 그 문구일 때만 맞다.
+  final int minPhraseLength;
+
+  /// false면 앱이 묻는 중이 아닐 때(호출어로 시작한 말 등) 온 인식 결과를 무시한다.
+  final bool acceptUnpromptedSpeech;
+
+  @override
+  List<Object?> get props => [
+    hintRepeats,
+    commandDelay,
+    speakTimeout,
+    minPhraseLength,
+    acceptUnpromptedSpeech,
+  ];
+}
+
 /// 설정 기본값과 선택 범위(app-defaults.yaml).
 class AppDefaults extends Equatable {
   const AppDefaults({
@@ -31,6 +67,7 @@ class AppDefaults extends Equatable {
     required this.commandWaitSeconds,
     required this.idleHome,
     required this.adminHold,
+    this.listening = const VoiceListening(),
   });
 
   /// 처음 보여 줄 지역. null이면 전체.
@@ -53,6 +90,9 @@ class AppDefaults extends Equatable {
   /// 관리 모드로 들어가려고 길게 누르는 시간.
   final Duration adminHold;
 
+  /// 음성을 듣고 거르는 기준.
+  final VoiceListening listening;
+
   @override
   List<Object?> get props => [
     region,
@@ -65,5 +105,6 @@ class AppDefaults extends Equatable {
     commandWaitSeconds,
     idleHome,
     adminHold,
+    listening,
   ];
 }
