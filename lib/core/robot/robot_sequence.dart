@@ -6,6 +6,10 @@ const placeSequenceTag = '이동';
 /// 센터 시퀀스 태그: 여러 곳을 돌며 설명하는 투어 시퀀스.
 const tourSequenceTag = '투어';
 
+/// 센터 시퀀스 태그: 투어가 들르는 장소. `장소:방송실`처럼 접두어 뒤에 위치 이름을 쓴다.
+/// 순서를 고치려면 `장소:1.방송실`처럼 이름 앞에 번호를 붙인다.
+const placeTagPrefix = '장소:';
+
 /// temi 센터에서 만든 시퀀스 한 개. 이동·음성·영상은 시퀀스 안에서 정해지고,
 /// 앱은 이 정보로 목록을 보여 주고 id로 재생만 한다.
 class RobotSequence extends Equatable {

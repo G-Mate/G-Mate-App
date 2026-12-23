@@ -2,7 +2,7 @@ import '../../../core/robot/robot_sequence.dart';
 import '../../../core/robot/robot_zones.dart';
 import 'floor.dart';
 
-/// 지역: 센터 시퀀스 태그에서 `이동`, `투어`를 뺀 것. 예: `1층 내부`, `1층 외부`.
+/// 지역: 센터 시퀀스 태그에서 `이동`, `투어`, `장소:…`를 뺀 것. 예: `1층 내부`, `1층 외부`.
 ///
 /// 층 태그(`1층`)와 실내·실외 태그(`실내`, `실외`)가 함께 있으면 하나로 합친다.
 /// `1층` + `실내` → `1층 내부`, `1층` + `실외` → `1층 외부`.
@@ -19,7 +19,11 @@ abstract final class Regions {
   static List<String> fromTags(Iterable<String> tags) {
     final rest = [
       for (final t in tags.map((t) => t.trim()))
-        if (t.isNotEmpty && t != placeSequenceTag && t != tourSequenceTag) t,
+        if (t.isNotEmpty &&
+            t != placeSequenceTag &&
+            t != tourSequenceTag &&
+            !t.startsWith(placeTagPrefix))
+          t,
     ];
     final floor = Floor.fromTags(rest);
     final area = PlaceArea.fromTags(rest);

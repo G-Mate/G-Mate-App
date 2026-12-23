@@ -130,15 +130,15 @@ void main() {
     expect(findText('학교 개요'), findsOneWidget);
   });
 
-  testWidgets('코스 설명 끝의 장소 줄은 장소 N곳 버튼이 되어 순서대로 펼쳐진다', (tester) async {
+  testWidgets('장소 태그는 장소 N곳 버튼이 되어 순서대로 펼쳐지고 설명은 그대로 보인다', (tester) async {
     useTabletView(tester);
     await registerTestDependencies(
       sequences: const [
         RobotSequence(
           id: 'seq-places',
           name: '동아리 코스',
-          description: '동아리방을 돌아봐요.\n장소: 방송실, 커뮤니티존, 인쇄실',
-          tags: [tourSequenceTag],
+          description: '동아리방을 돌아봐요.\n장소: 설명 속 글은 그대로 보여요',
+          tags: [tourSequenceTag, '장소:방송실', '장소:커뮤니티존', '장소:인쇄실'],
           stepCount: 3,
         ),
       ],
@@ -146,8 +146,8 @@ void main() {
     await tester.pumpWidget(testApp(AppRoutes.tourConfirm('seq-places')));
     await tester.pumpAndSettle();
 
-    // 설명에는 장소 줄이 나오지 않고, 목록은 접혀 있다.
-    expect(findTextContaining('장소: '), findsNothing);
+    // 설명은 한 글자도 떼지 않고 보이고, 목록은 접혀 있다.
+    expect(findTextContaining('설명 속 글은 그대로 보여요'), findsOneWidget);
     expect(findText('장소 3곳'), findsOneWidget);
     expect(findText('커뮤니티존'), findsNothing);
 
@@ -162,7 +162,7 @@ void main() {
     expect(findText('인쇄실'), findsNothing);
   });
 
-  testWidgets('장소 줄이 없는 코스는 장소 버튼을 보이지 않는다', (tester) async {
+  testWidgets('장소 태그가 없는 코스는 장소 버튼을 보이지 않는다', (tester) async {
     useTabletView(tester);
     await registerTestDependencies();
     await tester.pumpWidget(testApp(AppRoutes.tourConfirm('seq-first-visit')));
