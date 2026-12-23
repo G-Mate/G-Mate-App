@@ -26,7 +26,7 @@ class AppSettingsCubit extends Cubit<AppSettings> {
        _settings = settings,
        _speech = speech,
        _floors = floors,
-       super(const AppSettings());
+       super(AppSettings.initial());
 
   final RobotController _robot;
   final AppSettingsRepository _settings;

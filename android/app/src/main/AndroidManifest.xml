@@ -39,6 +39,18 @@
         <meta-data
             android:name="com.robotemi.sdk.metadata.OVERRIDE_NLU"
             android:value="true" />
+        <!-- 호출어 뒤 temi가 띄우는 기본 "듣는 중" 화면을 끄고 앱 화면을 그대로 둔다. OVERRIDE_STT는 켜지 않는다(켜면 temi 음성 인식을 앱이 대신해야 한다). -->
+        <meta-data
+            android:name="com.robotemi.sdk.metadata.OVERRIDE_CONVERSATION_LAYER"
+            android:value="true" />
+        <!-- 인터넷이 없어도 temi가 앱을 열게 한다. -->
+        <meta-data
+            android:name="com.robotemi.sdk.metadata.OPEN_WITHOUT_INTERNET"
+            android:value="true" />
+        <!-- 앱이 열려 있는 동안 temi 상단 바를 펼치지 않고 접어 둔다(SdkConstants.METADATA_UI_FLAG_HIDE_TOP_BAR = 1). -->
+        <meta-data
+            android:name="com.robotemi.sdk.metadata.UI_FLAG"
+            android:value="1" />
         <!-- 센터 시퀀스를 읽고 재생하려면 temi 시퀀스 권한을 선언해야 requestPermissions가 동작한다. -->
         <meta-data
             android:name="com.robotemi.sdk.metadata.PERMISSIONS"

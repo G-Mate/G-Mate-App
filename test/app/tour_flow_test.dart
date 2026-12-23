@@ -133,7 +133,7 @@ void main() {
   testWidgets('장소 태그는 장소 N곳 버튼이 되어 순서대로 펼쳐지고 설명은 그대로 보인다', (tester) async {
     useTabletView(tester);
     await registerTestDependencies(
-      sequences: const [
+      sequences: [
         RobotSequence(
           id: 'seq-places',
           name: '동아리 코스',

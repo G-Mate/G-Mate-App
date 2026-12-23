@@ -15,7 +15,7 @@ class DriftSpeechSettingsRepository implements SpeechSettingsRepository {
     final query = _db.select(_db.speechSettingsTable)
       ..where((t) => t.id.equals(AppDatabase.singleRowId));
     final row = await query.getSingleOrNull();
-    if (row == null) return const SpeechSettings();
+    if (row == null) return SpeechSettings.initial();
     return SpeechSettings(
       gender: VoiceGender.values.asNameMap()[row.gender] ?? VoiceGender.female,
       speed: row.speed,

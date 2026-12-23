@@ -25,6 +25,7 @@ class VoiceGuideState extends Equatable {
     this.command,
     this.commandCount = 0,
     this.recognized,
+    this.micOn = false,
   });
 
   final VoicePhase phase;
@@ -40,6 +41,9 @@ class VoiceGuideState extends Equatable {
   /// 알아들은 명령의 대표 말 (예: '투어 시작'). [VoicePhase.recognized]에서 보여 준다.
   final String? recognized;
 
+  /// temi 대화 상태가 듣는 중인지. 앱이 물어본 경우도 "헤이 temi"로 시작한 경우도 켜진다.
+  final bool micOn;
+
   VoiceGuideState copyWith({
     VoicePhase? phase,
     String? cue,
@@ -47,6 +51,7 @@ class VoiceGuideState extends Equatable {
     String? command,
     int? commandCount,
     String? recognized,
+    bool? micOn,
   }) => VoiceGuideState(
     phase: phase ?? this.phase,
     cue: cue ?? this.cue,
@@ -54,6 +59,7 @@ class VoiceGuideState extends Equatable {
     command: command ?? this.command,
     commandCount: commandCount ?? this.commandCount,
     recognized: recognized ?? this.recognized,
+    micOn: micOn ?? this.micOn,
   );
 
   @override
@@ -64,5 +70,6 @@ class VoiceGuideState extends Equatable {
     command,
     commandCount,
     recognized,
+    micOn,
   ];
 }

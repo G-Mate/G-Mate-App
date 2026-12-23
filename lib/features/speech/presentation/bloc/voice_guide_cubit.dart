@@ -160,6 +160,10 @@ class VoiceGuideCubit extends Cubit<VoiceGuideState> {
 
   void _onRobotEvent(RobotEvent event) {
     if (isClosed) return;
+    if (event is ConversationStatusChanged) {
+      final on = event.status == ConversationStatus.listening;
+      if (on != state.micOn) emit(state.copyWith(micOn: on));
+    }
     switch (event) {
       case AsrResultReceived(:final text):
         final command = _script.match(text);

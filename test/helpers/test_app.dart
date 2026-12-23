@@ -13,6 +13,8 @@ import 'package:g_mate/features/place/data/robot_floor_repository.dart';
 import 'package:g_mate/features/place/data/sequence_place_repository.dart';
 import 'package:g_mate/features/place/domain/floor_repository.dart';
 import 'package:g_mate/features/place/domain/place_repository.dart';
+import 'package:g_mate/features/rules/data/cached_rules_repository.dart';
+import 'package:g_mate/features/rules/domain/rules_repository.dart';
 import 'package:g_mate/features/settings/data/in_memory_app_settings_repository.dart';
 import 'package:g_mate/features/settings/domain/app_settings.dart';
 import 'package:g_mate/features/settings/domain/app_settings_repository.dart';
@@ -22,8 +24,10 @@ import 'package:g_mate/features/speech/presentation/bloc/voice_guide_cubit.dart'
 import 'package:g_mate/features/tour/data/sequence_tour_repository.dart';
 import 'package:g_mate/features/tour/domain/tour_repository.dart';
 
+import '../features/rules/rules_fakes.dart';
+
 /// 화면 테스트에 쓰는 센터 시퀀스: 장소 둘과 투어 하나.
-const testSequences = [
+final testSequences = [
   RobotSequence(
     id: 'seq-principal',
     name: '교장실',
@@ -56,12 +60,16 @@ void useTabletView(WidgetTester tester) {
 
 /// 테스트용 의존성을 새로 등록한다. 장소와 투어는 [sequences]를 가진 Fake 로봇에서 읽는다.
 Future<FakeRobotController> registerTestDependencies({
-  List<RobotSequence> sequences = testSequences,
+  List<RobotSequence>? sequences,
   AppSettings settings = const AppSettings(),
   Duration stepDelay = const Duration(milliseconds: 100),
+  FakeRulesRemote? rulesRemote,
 }) async {
   await getIt.reset();
-  final robot = FakeRobotController(sequences: sequences, stepDelay: stepDelay);
+  final robot = FakeRobotController(
+    sequences: sequences ?? testSequences,
+    stepDelay: stepDelay,
+  );
   getIt
     ..registerSingleton<RobotController>(robot)
     ..registerSingleton<PlaceRepository>(SequencePlaceRepository(robot))
@@ -71,6 +79,13 @@ Future<FakeRobotController> registerTestDependencies({
     )
     ..registerSingleton<AppSettingsRepository>(
       InMemoryAppSettingsRepository(settings),
+    )
+    ..registerSingleton<RulesRepository>(
+      CachedRulesRepository(
+        remote: rulesRemote ?? FakeRulesRemote(),
+        store: FakeRulesStore(),
+        assets: FakeRulesAssets(),
+      ),
     )
     ..registerSingleton<AdminPinRepository>(InMemoryAdminPinRepository())
     ..registerSingleton<TourRepository>(SequenceTourRepository(robot));

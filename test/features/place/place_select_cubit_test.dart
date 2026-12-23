@@ -12,20 +12,20 @@ List<String> _names(PlaceSelectState s) => [
   for (final p in s.visiblePlaces) p.name,
 ];
 
-const _sequences = [
+final _sequences = [
   RobotSequence(id: 'a', name: '교무실', tags: [placeSequenceTag, '1층', '실내']),
   RobotSequence(id: 'b', name: '운동장', tags: [placeSequenceTag, '1층', '실외']),
   RobotSequence(id: 'c', name: '음악실', tags: [placeSequenceTag, '2층']),
   RobotSequence(id: 'd', name: '현관', tags: [placeSequenceTag]),
 ];
 
-PlaceSelectCubit _cubit({
-  List<RobotSequence> sequences = _sequences,
-  String? region,
-}) => PlaceSelectCubit(
-  SequencePlaceRepository(FakeRobotController(sequences: sequences)),
-  InMemoryAppSettingsRepository(AppSettings(region: region)),
-);
+PlaceSelectCubit _cubit({List<RobotSequence>? sequences, String? region}) =>
+    PlaceSelectCubit(
+      SequencePlaceRepository(
+        FakeRobotController(sequences: sequences ?? _sequences),
+      ),
+      InMemoryAppSettingsRepository(AppSettings(region: region)),
+    );
 
 void main() {
   blocTest<PlaceSelectCubit, PlaceSelectState>(
@@ -64,7 +64,7 @@ void main() {
 
   blocTest<PlaceSelectCubit, PlaceSelectState>(
     '시퀀스가 없으면 빈 목록이다',
-    build: () => _cubit(sequences: const []),
+    build: () => _cubit(sequences: []),
     act: (cubit) => cubit.load(),
     verify: (cubit) {
       expect(cubit.state.isLoading, isFalse);

@@ -6,7 +6,7 @@ import 'package:g_mate/features/place/data/sequence_place_repository.dart';
 import 'package:g_mate/features/place/domain/place.dart';
 import 'package:g_mate/features/place/domain/place_repository.dart';
 
-const _principal = RobotSequence(
+final _principal = RobotSequence(
   id: 'seq-principal',
   name: '교장실',
   description: '교장 선생님이 계신 곳이에요.',
@@ -19,8 +19,7 @@ void main() {
 
   FakeRobotController fake({
     Duration stepDelay = const Duration(milliseconds: 10),
-  }) =>
-      FakeRobotController(sequences: const [_principal], stepDelay: stepDelay);
+  }) => FakeRobotController(sequences: [_principal], stepDelay: stepDelay);
 
   setUp(() => robot = fake());
   tearDown(() => robot.dispose());
