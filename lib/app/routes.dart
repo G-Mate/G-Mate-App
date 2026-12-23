@@ -32,4 +32,8 @@ abstract final class AppRoutes {
   static const adminTts = '/admin/tts';
   static const adminPinChange = '/admin/pin-change';
   static const adminRules = '/admin/rules';
+  static const adminRuleFile = '/admin/rules/:file';
+
+  /// 규칙 파일 내용 보기 주소. [file]은 `RulesFileKind`의 이름.
+  static String adminRuleFilePath(String file) => '/admin/rules/$file';
 }

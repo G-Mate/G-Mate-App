@@ -1,12 +1,18 @@
 import 'package:equatable/equatable.dart';
 
-/// 규칙 저장소의 YAML 파일 이름.
-abstract final class RulesFileNames {
-  static const voiceCommands = 'voice-commands.yaml';
-  static const tagRules = 'tag-rules.yaml';
-  static const appDefaults = 'app-defaults.yaml';
+/// 규칙 저장소의 YAML 파일 한 가지. 목록에 보이는 순서대로다.
+enum RulesFileKind {
+  voice('음성 안내와 명령', 'voice-commands.yaml'),
+  defaults('설정 기본값', 'app-defaults.yaml'),
+  tags('태그 규칙', 'tag-rules.yaml');
 
-  static const all = [voiceCommands, tagRules, appDefaults];
+  const RulesFileKind(this.title, this.fileName);
+
+  /// 화면에 보이는 이름.
+  final String title;
+
+  /// 규칙 저장소의 파일 이름.
+  final String fileName;
 }
 
 /// 읽지 않은 YAML 글 세 개.
@@ -21,25 +27,26 @@ class RulesFiles extends Equatable {
   final String tagRules;
   final String appDefaults;
 
-  /// 파일 이름 → 글.
-  Map<String, String> toMap() => {
-    RulesFileNames.voiceCommands: voiceCommands,
-    RulesFileNames.tagRules: tagRules,
-    RulesFileNames.appDefaults: appDefaults,
+  /// [kind] 파일의 글.
+  String textOf(RulesFileKind kind) => switch (kind) {
+    RulesFileKind.voice => voiceCommands,
+    RulesFileKind.tags => tagRules,
+    RulesFileKind.defaults => appDefaults,
   };
 
-  /// [map]에 세 파일이 모두 있으면 만들고, 하나라도 없으면 null.
-  static RulesFiles? fromMap(Map<String, String> map) {
-    final voice = map[RulesFileNames.voiceCommands];
-    final tags = map[RulesFileNames.tagRules];
-    final defaults = map[RulesFileNames.appDefaults];
-    if (voice == null || tags == null || defaults == null) return null;
-    return RulesFiles(
-      voiceCommands: voice,
-      tagRules: tags,
-      appDefaults: defaults,
-    );
-  }
+  /// [kind] 파일만 [text]로 바꾼 새 묶음.
+  RulesFiles withText(RulesFileKind kind, String text) => RulesFiles(
+    voiceCommands: kind == RulesFileKind.voice ? text : voiceCommands,
+    tagRules: kind == RulesFileKind.tags ? text : tagRules,
+    appDefaults: kind == RulesFileKind.defaults ? text : appDefaults,
+  );
+
+  /// 파일 종류 → 글.
+  static RulesFiles fromTexts(Map<RulesFileKind, String> texts) => RulesFiles(
+    voiceCommands: texts[RulesFileKind.voice]!,
+    tagRules: texts[RulesFileKind.tags]!,
+    appDefaults: texts[RulesFileKind.defaults]!,
+  );
 
   @override
   List<Object?> get props => [voiceCommands, tagRules, appDefaults];

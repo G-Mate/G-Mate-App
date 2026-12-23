@@ -152,6 +152,54 @@ void main() {
     });
   });
 
+  group('파일끼리 맞는지 검사', () {
+    test('처음 지역이 태그 규칙의 지역 이름과 맞지 않으면 거절한다', () {
+      final defaults = readAssetRuleFiles().appDefaults.replaceFirst(
+        'region: all',
+        'region: 아무 말',
+      );
+      expect(
+        () => RulesParser.parse(_files(defaults: defaults)),
+        throwsA(isA<RulesFormatException>()),
+      );
+    });
+
+    test('처음 지역이 층이나 내부·외부 이름이면 받아들인다', () {
+      for (final region in ['1층', '1층 내부', '2층 운동장', '외부']) {
+        final defaults = readAssetRuleFiles().appDefaults.replaceFirst(
+          'region: all',
+          'region: $region',
+        );
+        expect(
+          RulesParser.parse(_files(defaults: defaults)).defaults.region,
+          region,
+        );
+      }
+    });
+
+    test('장소 이동과 투어의 종류 태그가 같으면 거절한다', () {
+      final tags = readAssetRuleFiles().tagRules.replaceFirst(
+        'tour: 투어',
+        'tour: 이동',
+      );
+      expect(
+        () => RulesParser.parse(_files(tags: tags)),
+        throwsA(isA<RulesFormatException>()),
+      );
+    });
+
+    test('내부와 외부가 같으면 거절한다', () {
+      final tags = readAssetRuleFiles().tagRules.replaceFirst(
+        'outdoor: 실외',
+        'outdoor: 실내',
+      );
+      expect(
+        () => RulesParser.parse(_files(tags: tags)),
+        throwsA(isA<RulesFormatException>()),
+      );
+    });
+  });
+
   group('YAML을 바꾸면 앱 동작이 따라간다', () {
     final original = AppRules.current;
     tearDown(() => AppRules.use(original));

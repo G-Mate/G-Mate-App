@@ -19,8 +19,8 @@ RulesFiles readAssetRuleFiles() {
   String read(String name) =>
       File('assets/rules/$name').readAsStringSync().replaceAll('\r\n', '\n');
   return RulesFiles(
-    voiceCommands: read(RulesFileNames.voiceCommands),
-    tagRules: read(RulesFileNames.tagRules),
-    appDefaults: read(RulesFileNames.appDefaults),
+    voiceCommands: read(RulesFileKind.voice.fileName),
+    tagRules: read(RulesFileKind.tags.fileName),
+    appDefaults: read(RulesFileKind.defaults.fileName),
   );
 }

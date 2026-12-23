@@ -180,85 +180,97 @@ void main() {
     expect(robot.ttsVoice?.male, isTrue);
   });
 
-  testWidgets('규칙 파일 화면에서 규칙을 받고 기본 규칙으로 되돌린다', (tester) async {
+  testWidgets('규칙 파일 화면에서 파일마다 받고 내용을 본다', (tester) async {
     useTabletView(tester);
-    final remote = FakeRulesRemote(readAssetRuleFiles());
+    final remote = FakeRulesRemote({
+      RulesFileKind.tags: readAssetRuleFiles().tagRules.replaceFirst(
+        'place: 이동',
+        'place: 길안내',
+      ),
+    });
     await registerTestDependencies(rulesRemote: remote);
     await tester.pumpWidget(testApp(AppRoutes.adminHome));
     await tester.pumpAndSettle();
-    // 설정 줄에 지금 규칙의 출처가 보인다.
-    expect(findText('규칙 파일'), findsOneWidget);
-    expect(findText('앱 기본 규칙'), findsOneWidget);
-
     await tester.ensureVisible(findText('규칙 파일'));
+    expect(findText('파일 3개'), findsOneWidget);
+
     await tester.tap(findText('규칙 파일'));
     await tester.pumpAndSettle();
-    expect(findText('앱 기본 규칙'), findsOneWidget);
-    expect(findText('받은 적 없음'), findsOneWidget);
-    expect(findText('example.test/rules'), findsOneWidget);
-    expect(findText('버튼을 누르면 새 규칙을 받아 와요'), findsOneWidget);
-    // 이미 기본 규칙이면 되돌리기는 누를 수 없다.
-    expect(
-      tester
-          .widget<GmButton>(find.widgetWithText(GmButton, '기본 규칙으로 되돌리기'))
-          .onPressed,
-      isNull,
-    );
+    expect(findText('음성 안내와 명령'), findsOneWidget);
+    expect(findText('설정 기본값'), findsOneWidget);
+    expect(findText('태그 규칙'), findsOneWidget);
+    expect(findText('앱에 들어 있는 기본 규칙'), findsNWidgets(3));
+    // 이름 옆에 파일명이 보이고, 받는 주소와 되돌리기는 화면에 없다.
+    expect(findText('voice-commands.yaml'), findsOneWidget);
+    expect(findText('app-defaults.yaml'), findsOneWidget);
+    expect(findText('tag-rules.yaml'), findsOneWidget);
+    expect(findTextContaining('example.test'), findsNothing);
+    expect(findTextContaining('되돌리'), findsNothing);
 
-    await tester.tap(findText('지금 받기'));
+    // 태그 규칙 줄의 [받기]만 받는다.
+    await tester.tap(find.widgetWithText(GmButton, '받기').at(2));
     await tester.pumpAndSettle();
-    expect(findText('새 규칙을 받아 저장했어요'), findsOneWidget);
-    expect(findText('방금 받은 규칙'), findsOneWidget);
-    expect(findText('받은 적 없음'), findsNothing);
+    expect(remote.fetched, ['tag-rules.yaml']);
+    expect(findText('새 규칙을 받았어요. 다음 화면부터 적용돼요'), findsOneWidget);
+    expect(findText('앱에 들어 있는 기본 규칙'), findsNWidgets(2));
 
-    remote.result = null;
-    await tester.tap(findText('지금 받기'));
+    // 못 받은 파일은 이유가 보이고 [다시 받기]가 된다.
+    await tester.tap(find.widgetWithText(GmButton, '받기').first);
     await tester.pumpAndSettle();
-    expect(findText('인터넷에 연결하지 못했어요'), findsOneWidget);
+    expect(findText('인터넷에 연결하지 못했어요. 쓰던 규칙은 그대로예요'), findsOneWidget);
     expect(findText('다시 받기'), findsOneWidget);
 
-    await tester.tap(findText('기본 규칙으로 되돌리기'));
+    // 줄을 누르면 지금 쓰는 파일의 내용을 읽는다. 주석도 같이 보인다.
+    await tester.tap(findText('태그 규칙'));
     await tester.pumpAndSettle();
-    expect(findText('기본 규칙으로 되돌릴까요?'), findsOneWidget);
-    await tester.tap(findText('취소'));
-    await tester.pumpAndSettle();
-    expect(findText('기본 규칙으로 되돌렸어요'), findsNothing);
-
-    await tester.tap(findText('기본 규칙으로 되돌리기'));
-    await tester.pumpAndSettle();
-    await tester.tap(findText('되돌리기'));
-    await tester.pumpAndSettle();
-    expect(findText('기본 규칙으로 되돌렸어요'), findsOneWidget);
-    expect(findText('앱 기본 규칙'), findsOneWidget);
-
-    // 돌아가면 설정 줄의 출처도 바뀌어 있다.
-    await tester.tap(find.byType(GmBackButton));
-    await tester.pumpAndSettle();
-    expect(findText('앱 기본 규칙'), findsOneWidget);
+    expect(findText('태그 규칙'), findsOneWidget);
+    expect(findText('tag-rules.yaml'), findsOneWidget);
+    expect(
+      find.textContaining('place: 길안내', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('# G-Mate 태그 규칙', findRichText: true),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('규칙 파일 화면: 받지 못한 이유별 글', (tester) async {
+  testWidgets('규칙 파일 화면에서 모두 받기는 파일마다 결과를 따로 보여 준다', (tester) async {
     useTabletView(tester);
-    final remote = FakeRulesRemote(null)..error = TimeoutException('slow');
+    final remote = FakeRulesRemote({
+      RulesFileKind.tags: readAssetRuleFiles().tagRules,
+    })..errors[RulesFileKind.voice] = TimeoutException('slow');
     await registerTestDependencies(rulesRemote: remote);
     await tester.pumpWidget(testApp(AppRoutes.adminRules));
     await tester.pumpAndSettle();
 
-    await tester.tap(findText('지금 받기'));
+    await tester.tap(findText('모두 받기'));
     await tester.pumpAndSettle();
-    expect(findText('시간이 오래 걸려서 멈췄어요'), findsOneWidget);
+    expect(findText('새 규칙을 받았어요. 다음 화면부터 적용돼요'), findsOneWidget);
+    expect(findText('시간이 오래 걸려 멈췄어요. 쓰던 규칙은 그대로예요'), findsOneWidget);
+    expect(findText('인터넷에 연결하지 못했어요. 쓰던 규칙은 그대로예요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-    remote
-      ..error = null
-      ..result = RulesFiles(
-        voiceCommands: 'version: 1',
-        tagRules: 'version: 1',
-        appDefaults: 'version: 1',
-      );
-    await tester.tap(findText('다시 받기'));
+  testWidgets('규칙 파일 내용 보기에서 이 파일만 받는다', (tester) async {
+    useTabletView(tester);
+    final remote = FakeRulesRemote({
+      RulesFileKind.voice: readAssetRuleFiles().voiceCommands,
+    });
+    await registerTestDependencies(rulesRemote: remote);
+    await tester.pumpWidget(
+      testApp(AppRoutes.adminRuleFilePath(RulesFileKind.voice.name)),
+    );
     await tester.pumpAndSettle();
-    expect(findText('받은 규칙 파일에 잘못된 곳이 있어요'), findsOneWidget);
+    expect(findText('음성 안내와 명령'), findsOneWidget);
+    expect(findText('voice-commands.yaml'), findsOneWidget);
+    expect(findTextContaining('example.test'), findsNothing);
+
+    await tester.tap(findText('받기'));
+    await tester.pumpAndSettle();
+    expect(remote.fetched, ['voice-commands.yaml']);
+    expect(findText('새 규칙을 받았어요. 다음 화면부터 적용돼요'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

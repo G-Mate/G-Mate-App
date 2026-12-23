@@ -1,46 +1,49 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../rules/domain/app_rules.dart';
+import '../../../rules/domain/rules_files.dart';
 import '../../../rules/domain/rules_repository.dart';
+import '../../../rules/domain/rules_status.dart';
 import 'admin_rules_state.dart';
 
-/// 관리 모드 - 규칙 파일. 규칙 저장소에서 규칙을 직접 받아 보거나 기본 사본으로 되돌린다.
-/// 새 규칙은 그 뒤에 열리는 화면부터 쓰인다.
+/// 관리 모드 - 규칙 파일. 규칙 저장소의 파일을 파일마다 받아 보고 원문을 읽는다. 새 규칙은 그 뒤에 열리는 화면부터 쓰인다.
 class AdminRulesCubit extends Cubit<AdminRulesState> {
   AdminRulesCubit(this._rules) : super(const AdminRulesState());
 
   final RulesRepository _rules;
 
+  /// 파일마다의 상태를 읽는다.
   Future<void> load() async {
-    final status = await _rules.status();
-    if (!isClosed) emit(state.copyWith(status: status));
+    final snapshot = await _rules.snapshot();
+    if (!isClosed) emit(state.copyWith(snapshot: snapshot));
   }
 
-  /// 규칙 저장소에서 지금 받는다. 이미 받는 중이면 아무것도 하지 않는다.
-  Future<void> refresh() async {
-    if (state.busy) return;
-    emit(state.copyWith(busy: true, clearNotice: true));
-    final result = await _rules.refreshNow();
-    final rules = result.rules;
-    if (rules != null) AppRules.use(rules);
-    final status = await _rules.status();
-    if (isClosed) return;
-    emit(
-      AdminRulesState(
-        status: status,
-        notice: result.isSuccess ? RulesNotice.saved : RulesNotice.failed,
-        failure: result.failure,
-      ),
-    );
+  /// [kind] 파일의 원문을 읽는다. 받으면 새로 읽는다.
+  Future<void> loadText(RulesFileKind kind) async {
+    final text = await _rules.textOf(kind);
+    if (!isClosed) emit(state.copyWith(texts: {...state.texts, kind: text}));
   }
 
-  /// 저장해 둔 규칙을 지우고 앱 기본 사본으로 되돌린다.
-  Future<void> resetToAssets() async {
-    if (state.busy) return;
-    emit(state.copyWith(busy: true, clearNotice: true));
-    AppRules.use(await _rules.resetToAssets());
-    final status = await _rules.status();
+  Future<void> refreshFile(RulesFileKind kind) =>
+      _run({kind}, () => _rules.refreshFile(kind));
+
+  Future<void> refreshAll() =>
+      _run(RulesFileKind.values.toSet(), _rules.refreshAll);
+
+  /// 하는 중이면 아무것도 하지 않는다. 끝나면 새 규칙을 쓰고 상태를 다시 읽는다.
+  Future<void> _run(
+    Set<RulesFileKind> kinds,
+    Future<RulesOperation> Function() action,
+  ) async {
+    if (state.isBusy) return;
+    emit(state.copyWith(busy: kinds));
+    final operation = await action();
+    AppRules.use(operation.rules);
+    final snapshot = await _rules.snapshot();
+    final texts = {
+      for (final kind in state.texts.keys) kind: await _rules.textOf(kind),
+    };
     if (isClosed) return;
-    emit(AdminRulesState(status: status, notice: RulesNotice.reset));
+    emit(AdminRulesState(snapshot: snapshot, texts: texts));
   }
 }

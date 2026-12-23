@@ -1,48 +1,37 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../rules/domain/rules_files.dart';
 import '../../../rules/domain/rules_status.dart';
-
-/// 규칙 파일 화면에서 마지막으로 한 일의 결과.
-enum RulesNotice {
-  /// 새 규칙을 받아 저장했다.
-  saved,
-
-  /// 받지 못했거나 규칙이 깨졌다. [AdminRulesState.failure]에 이유가 있다.
-  failed,
-
-  /// 저장본을 지우고 앱 기본 사본으로 되돌렸다.
-  reset,
-}
 
 class AdminRulesState extends Equatable {
   const AdminRulesState({
-    this.status,
-    this.busy = false,
-    this.notice,
-    this.failure,
+    this.snapshot,
+    this.busy = const {},
+    this.texts = const {},
   });
 
-  /// 지금 쓰는 규칙의 출처. 불러오기 전에는 null.
-  final RulesStatus? status;
+  /// 파일마다의 출처·받은 시각·마지막으로 한 일. 불러오기 전에는 null.
+  final RulesSnapshot? snapshot;
 
-  /// 받거나 되돌리는 중.
-  final bool busy;
-  final RulesNotice? notice;
-  final RulesFailure? failure;
+  /// 지금 받는 중인 파일.
+  final Set<RulesFileKind> busy;
+
+  /// 내용 보기에서 읽은 파일 원문.
+  final Map<RulesFileKind, String> texts;
+
+  bool get isBusy => busy.isNotEmpty;
+  bool isBusyFile(RulesFileKind kind) => busy.contains(kind);
 
   AdminRulesState copyWith({
-    RulesStatus? status,
-    bool? busy,
-    RulesNotice? notice,
-    RulesFailure? failure,
-    bool clearNotice = false,
+    RulesSnapshot? snapshot,
+    Set<RulesFileKind>? busy,
+    Map<RulesFileKind, String>? texts,
   }) => AdminRulesState(
-    status: status ?? this.status,
+    snapshot: snapshot ?? this.snapshot,
     busy: busy ?? this.busy,
-    notice: clearNotice ? null : (notice ?? this.notice),
-    failure: clearNotice ? null : (failure ?? this.failure),
+    texts: texts ?? this.texts,
   );
 
   @override
-  List<Object?> get props => [status, busy, notice, failure];
+  List<Object?> get props => [snapshot, busy, texts];
 }

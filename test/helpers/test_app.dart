@@ -82,7 +82,7 @@ Future<FakeRobotController> registerTestDependencies({
     )
     ..registerSingleton<RulesRepository>(
       CachedRulesRepository(
-        remote: rulesRemote ?? FakeRulesRemote(null),
+        remote: rulesRemote ?? FakeRulesRemote(),
         store: FakeRulesStore(),
         assets: FakeRulesAssets(),
       ),

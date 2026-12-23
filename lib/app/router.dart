@@ -6,6 +6,7 @@ import '../features/admin/domain/admin_pin_repository.dart';
 import '../features/admin/presentation/admin_home_page.dart';
 import '../features/admin/presentation/admin_pin_change_page.dart';
 import '../features/admin/presentation/admin_pin_page.dart';
+import '../features/admin/presentation/admin_rule_file_page.dart';
 import '../features/admin/presentation/admin_rules_page.dart';
 import '../features/admin/presentation/admin_tts_page.dart';
 import '../features/admin/presentation/admin_zone_page.dart';
@@ -26,6 +27,7 @@ import '../features/place/presentation/place_confirm_page.dart';
 import '../features/place/presentation/place_select_page.dart';
 import '../features/school/presentation/school_overview_page.dart';
 import '../features/school/presentation/school_web_page.dart';
+import '../features/rules/domain/rules_files.dart';
 import '../features/rules/domain/rules_repository.dart';
 import '../features/settings/domain/app_settings_repository.dart';
 import '../features/settings/presentation/bloc/region_list_cubit.dart';
@@ -207,9 +209,7 @@ GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
     GoRoute(
       path: AppRoutes.adminHome,
       builder: (context, state) => BlocProvider(
-        create: (_) =>
-            AdminHomeCubit(getIt<RobotController>(), getIt<RulesRepository>())
-              ..loadRulesSource(),
+        create: (_) => AdminHomeCubit(getIt<RobotController>()),
         child: const AdminHomePage(),
       ),
     ),
@@ -228,6 +228,20 @@ GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
         create: (_) => AdminRulesCubit(getIt<RulesRepository>())..load(),
         child: const AdminRulesPage(),
       ),
+    ),
+    GoRoute(
+      path: AppRoutes.adminRuleFile,
+      builder: (context, state) {
+        final kind = RulesFileKind.values
+            .asNameMap()[state.pathParameters['file']];
+        if (kind == null) return const AdminRulesPage();
+        return BlocProvider(
+          create: (_) => AdminRulesCubit(getIt<RulesRepository>())
+            ..load()
+            ..loadText(kind),
+          child: AdminRuleFilePage(kind: kind),
+        );
+      },
     ),
     GoRoute(
       path: AppRoutes.adminTts,

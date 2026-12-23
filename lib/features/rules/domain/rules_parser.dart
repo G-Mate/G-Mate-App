@@ -33,11 +33,47 @@ abstract final class RulesParser {
     'tourDone',
   ];
 
-  static AppRules parse(RulesFiles files) => AppRules(
-    voice: _voice(_load(files.voiceCommands, RulesFileNames.voiceCommands)),
-    tags: _tags(_load(files.tagRules, RulesFileNames.tagRules)),
-    defaults: _defaults(_load(files.appDefaults, RulesFileNames.appDefaults)),
-  );
+  static AppRules parse(RulesFiles files) {
+    final rules = AppRules(
+      voice: _voice(_load(files.voiceCommands, RulesFileKind.voice.fileName)),
+      tags: _tags(_load(files.tagRules, RulesFileKind.tags.fileName)),
+      defaults: _defaults(
+        _load(files.appDefaults, RulesFileKind.defaults.fileName),
+      ),
+    );
+    _crossCheck(rules);
+    return rules;
+  }
+
+  /// 파일끼리 맞는지 본다. 한 파일만 새로 받았을 때 나머지와 어긋나는 것을 막는다.
+  static void _crossCheck(AppRules rules) {
+    final tags = rules.tags;
+    if (tags.placeKind == tags.tourKind) {
+      throw const RulesFormatException(
+        'tag-rules.yaml: 장소 이동과 투어의 종류 태그가 같습니다',
+      );
+    }
+    if (tags.indoor.tag == tags.outdoor.tag ||
+        tags.indoor.zoneName == tags.outdoor.zoneName ||
+        tags.indoor.regionSuffix == tags.outdoor.regionSuffix) {
+      throw const RulesFormatException(
+        'tag-rules.yaml: 내부와 외부의 태그·zone·지역 이름이 같습니다',
+      );
+    }
+    final region = rules.defaults.region;
+    if (region != null) {
+      final first = region.trim().split(RegExp(r'\s+')).first;
+      final known =
+          tags.floorLabelOf(first) != null ||
+          region == tags.indoor.regionSuffix ||
+          region == tags.outdoor.regionSuffix;
+      if (!known) {
+        throw RulesFormatException(
+          'app-defaults.yaml: 처음 지역 "$region"이 tag-rules.yaml의 지역 이름과 맞지 않습니다',
+        );
+      }
+    }
+  }
 
   // ── 공통 ──
 
