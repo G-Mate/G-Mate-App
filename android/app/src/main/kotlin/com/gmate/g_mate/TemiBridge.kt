@@ -457,7 +457,8 @@ class TemiBridge(
             robot.toggleNavigationBillboard(false)
             // 일정 시간이 지나면 temi가 대기(화면 꺼짐) 모드로 들어가지 않게 한다.
             robot.enableStandBy(false)
-            // 상단 바(전원, 설정 메뉴 등)가 앱 UI 위에 보여 방문객이 누르지 않게 숨긴다.
+            // 상단 바(전원, 설정 메뉴 등)를 접어 둔다. 인자 이름은 completely이고 false(기본값)는
+            // 완전히 없애지 않고 접힌 상태로 두는 것이다(SDK 1.138.0 jar 확인).
             robot.hideTopBar(false)
             android.util.Log.i("GMate", "kiosk=${robot.isSelectedKioskApp()} standBy=${robot.isStandByOn()}")
         } catch (t: Throwable) {
