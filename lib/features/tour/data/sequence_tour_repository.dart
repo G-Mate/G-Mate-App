@@ -13,7 +13,8 @@ class SequenceTourRepository implements TourRepository {
   Future<List<Tour>> getTours() async {
     if (!await _robot.isReady()) return const [];
     final sequences = await _robot.getSequences(tag: tourSequenceTag);
-    return [for (final s in sequences) Tour.fromSequence(s)];
+    final zones = await _robot.getZoneMap();
+    return [for (final s in sequences) Tour.fromSequence(s, zones: zones)];
   }
 
   @override

@@ -198,6 +198,18 @@ class TemiBridge(
                     mainHandler.post { result.success(text) }
                 }.start()
             }
+            "getZoneMap" -> {
+                // getMapData는 오래 걸릴 수 있어 메인 스레드를 막지 않게 따로 돌린다.
+                Thread {
+                    val zoneMap = try {
+                        readZoneMap()
+                    } catch (t: Throwable) {
+                        android.util.Log.w("GMate", "zone 읽기 실패: ${t.javaClass.simpleName}: ${t.message}")
+                        emptyMap<String, Any?>()
+                    }
+                    mainHandler.post { result.success(zoneMap) }
+                }.start()
+            }
             "playSequence" -> {
                 val id = call.argument<String>("id")
                 if (id == null) {
@@ -343,6 +355,49 @@ class TemiBridge(
                 null
             }
         }
+    }
+
+    /**
+     * 지금 지도의 zone(이름과 꼭짓점)과 위치(이름과 좌표)를 읽는다.
+     *
+     * 위치 이름은 지도 데이터의 위치 Layer(`layerData`)와 층별 `Location`에서 모으고,
+     * 같은 이름은 한 번만 담는다. 읽지 못한 부분은 빈 목록이라 Dart 쪽이 태그로 대신한다.
+     */
+    private fun readZoneMap(): Map<String, Any?> {
+        val data = try { robot.getMapData() } catch (t: Throwable) { null }
+        val zoneLayers = (try { robot.getAllZones() } catch (t: Throwable) { null }).orEmpty()
+            .ifEmpty { data?.zones.orEmpty() }
+        val zones = zoneLayers.map { layer ->
+            mapOf(
+                "name" to (layer.zoneProperty?.name ?: ""),
+                "points" to layer.layerPoses.map { mapOf("x" to it.x.toDouble(), "y" to it.y.toDouble()) },
+            )
+        }
+        val locations = LinkedHashMap<String, Map<String, Any?>>()
+        data?.locations.orEmpty().forEach { layer ->
+            val name = layer.layerData?.trim().orEmpty()
+            val pose = layer.layerPoses.firstOrNull()
+            if (name.isNotEmpty() && pose != null) {
+                locations.putIfAbsent(name, mapOf("name" to name, "x" to pose.x.toDouble(), "y" to pose.y.toDouble()))
+            }
+        }
+        try {
+            robot.getAllFloors().orEmpty().forEach { floor ->
+                floor.locations.forEach { loc ->
+                    val name = loc.name.trim()
+                    if (name.isNotEmpty()) {
+                        locations.putIfAbsent(name, mapOf("name" to name, "x" to loc.x.toDouble(), "y" to loc.y.toDouble()))
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            android.util.Log.w("GMate", "층별 위치 읽기 실패: ${t.javaClass.simpleName}: ${t.message}")
+        }
+        return mapOf(
+            "mapName" to (data?.mapName ?: ""),
+            "zones" to zones,
+            "locations" to locations.values.toList(),
+        )
     }
 
     /** 지도·층·위치 정보를 글로 모은다. zone 같은 분류가 오는지 실기에서 확인하는 진단용이다. */

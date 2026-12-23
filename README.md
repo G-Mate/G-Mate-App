@@ -62,6 +62,7 @@ DB 표를 바꾼 뒤에는 `dart run build_runner build`로 `app_database.g.dart
 
 ## 문서
 
+- [센터 태그 작성 규칙](docs/center-tags.md): 시퀀스 태그와 zone 규칙 요약(정본은 Notion)
 - [temi 실기 연결](docs/temi-setup.md): 지도 등록부터 장소 설정까지 순서와 남은 일
 - [Git 컨벤션](docs/conventions/git.md)
 - [프로젝트 규칙](docs/conventions/project-rules.md)

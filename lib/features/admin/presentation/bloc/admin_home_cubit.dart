@@ -12,7 +12,9 @@ class AdminHomeCubit extends Cubit<void> {
   Future<String> describeMaps() async {
     try {
       final text = await _robot.describeMaps();
-      return text.isEmpty ? '받은 정보가 없습니다.' : text;
+      final zones = await _robot.getZoneMap();
+      final all = [if (text.isNotEmpty) text, '[zone]\n${zones.describe()}'];
+      return all.join('\n\n');
     } on Object catch (e) {
       return '읽지 못했습니다: $e';
     }

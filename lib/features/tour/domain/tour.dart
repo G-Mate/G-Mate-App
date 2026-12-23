@@ -1,12 +1,13 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/robot/robot_sequence.dart';
+import '../../../core/robot/robot_zones.dart';
 import '../../place/domain/region.dart';
 
 /// 여러 곳을 돌며 설명하는 학교 투어. 센터에서 만든 "투어" 시퀀스 하나다.
 ///
 /// 들르는 곳과 순서, 설명은 시퀀스가 정하므로 앱은 이름·설명·단계 수만 안다.
-/// (장소 목록은 설명 마지막 줄에 적힌 것을 읽는다.)
+/// (들르는 장소 목록은 `장소:이름` 태그에서 읽고, 설명은 읽거나 떼지 않는다.)
 class Tour extends Equatable {
   const Tour({
     required this.key,
@@ -18,36 +19,58 @@ class Tour extends Equatable {
     this.placeNames = const [],
   });
 
-  factory Tour.fromSequence(RobotSequence sequence) {
-    final (description, placeNames) = parseDescription(sequence.description);
+  /// 지역은 시퀀스의 지역 태그(`1층`+`실내` 등)가 먼저다. 투어는 내부와 외부를 함께 도는
+  /// 경로일 수 있어서 사람이 단 태그를 믿는다. 지역 태그가 하나도 없을 때만, `장소:이름`
+  /// 태그가 가리키는 위치가 모두 같은 [zones]의 zone 안이면 그 zone을 지역으로 쓴다.
+  /// 설명은 그대로 둔다.
+  factory Tour.fromSequence(
+    RobotSequence sequence, {
+    RobotZoneMap zones = RobotZoneMap.empty,
+  }) {
+    final placeNames = placeNamesFromTags(sequence.tags);
+    final tagRegions = Regions.fromTags(sequence.tags);
     return Tour(
       key: sequence.id,
       name: sequence.name,
-      description: description,
+      description: sequence.description,
       stepCount: sequence.stepCount,
       imageUrl: sequence.imageUrl,
-      regions: Regions.fromTags(sequence.tags),
+      regions: tagRegions.isNotEmpty
+          ? tagRegions
+          : Regions.fromZones(zones, placeNames, tags: sequence.tags) ??
+                const [],
       placeNames: placeNames,
     );
   }
 
-  static final _placesLine = RegExp(r'^장소\s*[:：]\s*(.+)$');
+  static final _numbered = RegExp(r'^(\d+)\s*[.\-)]\s*(.+)$');
 
-  /// 시퀀스 설명을 소개 글과 들르는 장소 목록으로 나눈다.
+  /// 태그 `장소:이름`에서 들르는 장소 이름을 순서대로 읽는다.
   ///
-  /// SDK는 시퀀스 단계별 장소를 주지 않아서, 센터에서 설명의 마지막 줄에
-  /// `장소: 방송실, 커뮤니티존, 인쇄실`처럼 적은 것을 읽는다. 그 줄은 소개 글에서 뺀다.
-  /// 그런 줄이 없으면 소개 글은 그대로이고 장소 목록은 비어 있다.
-  static (String, List<String>) parseDescription(String description) {
-    final lines = description.trimRight().split('\n');
-    final match = _placesLine.firstMatch(lines.last.trim());
-    if (match == null) return (description, const []);
-    final names = [
-      for (final n in match.group(1)!.split(RegExp(r'[,，、]')))
-        if (n.trim().isNotEmpty) n.trim(),
-    ];
-    if (names.isEmpty) return (description, const []);
-    return (lines.take(lines.length - 1).join('\n').trim(), names);
+  /// 순서는 태그 순서다. `장소:1.방송실`처럼 번호가 붙은 태그가 있으면 번호 순서가 먼저이고
+  /// (같은 번호는 태그 순서), 번호 없는 태그는 그 뒤에 태그 순서로 놓는다.
+  static List<String> placeNamesFromTags(Iterable<String> tags) {
+    final numbered = <(int, String)>[];
+    final plain = <String>[];
+    for (final tag in tags) {
+      final t = tag.trim();
+      if (!t.startsWith(placeTagPrefix)) continue;
+      final body = t.substring(placeTagPrefix.length).trim();
+      if (body.isEmpty) continue;
+      final match = _numbered.firstMatch(body);
+      if (match != null) {
+        numbered.add((int.parse(match.group(1)!), match.group(2)!.trim()));
+      } else {
+        plain.add(body);
+      }
+    }
+    // List.sort는 안정적이지 않아 번호가 같을 때 태그 순서를 지키려고 위치를 함께 쓴다.
+    final indexed = [for (var i = 0; i < numbered.length; i++) (i, numbered[i])]
+      ..sort((a, b) {
+        final byNumber = a.$2.$1.compareTo(b.$2.$1);
+        return byNumber != 0 ? byNumber : a.$1.compareTo(b.$1);
+      });
+    return [for (final e in indexed) e.$2.$2, ...plain];
   }
 
   /// 시퀀스 id. 경로와 재생에 쓴다.
@@ -65,12 +88,12 @@ class Tour extends Equatable {
   /// 센터에서 등록한 대표 이미지 주소. 없으면 화면은 아이콘 그림을 쓴다.
   final String? imageUrl;
 
-  /// 이 투어가 도는 지역(예: `1층 내부`). 시퀀스 태그에서 `투어`를 뺀 것이다.
+  /// 이 투어가 도는 지역(예: `1층 내부`). 센터 zone(우선) 또는 시퀀스 태그에서 정한다.
   /// 비어 있으면 어느 지역을 골라도 보인다.
   final List<String> regions;
 
-  /// 들르는 장소 이름(순서대로). 센터 설명의 `장소: 방송실, 커뮤니티존` 줄에서 읽는다.
-  /// 그 줄이 없으면 비어 있고 화면은 장소 버튼과 개수를 숨긴다.
+  /// 들르는 장소 이름(순서대로). 센터 태그 `장소:방송실`에서 읽는다.
+  /// 그 태그가 없으면 비어 있고 화면은 장소 버튼과 개수를 숨긴다.
   final List<String> placeNames;
 
   /// 확인 화면 버튼에 보이는 장소 수 글(예: `장소 5곳`). 장소 목록이 없으면 null.
