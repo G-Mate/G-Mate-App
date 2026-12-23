@@ -1,0 +1,32 @@
+# G-Mate 앱 설정 기본값과 선택 범위(이동 속도, 화면 테마, 음성, 대기 시간).
+# 형식 검사: schema/app-defaults.schema.json (YAML을 JSON으로 바꿔 검사한다)
+# 센터 시퀀스를 읽는 규칙은 tag-rules.yaml에 있다.
+# 이 파일에는 PIN 같은 비밀값을 넣지 않는다.
+
+version: 1
+
+defaults:
+  # 처음 설치했을 때 보여 줄 지역. all은 전체(모든 지역의 장소·투어).
+  # 지역 이름은 tag-rules.yaml의 규칙으로 만든 이름(예: 1층 내부)을 쓴다.
+  # 기기마다 다르게 고른 지역은 이 파일이 아니라 기기 설정에 저장된다.
+  region: all
+
+  robot:
+    speed:
+      default: medium
+      options: [slow, medium, high]
+  screen:
+    theme:
+      default: dark
+      options: [dark, light]
+  voice:
+    gender:
+      default: female
+      options: [female, male]
+    speed:  { default: 1.0, min: 0.5, max: 2.0 }
+    pitch:  { default: 0, min: -10, max: 10 }
+    volume: { default: 6, min: 0, max: 10 }
+    commandWaitSeconds: { default: 3, min: 1, max: 10 }
+  timers:
+    idleHomeSeconds: 10    # 조작이 없으면 홈으로 돌아가는 시간
+    adminHoldSeconds: 3    # 관리 모드로 들어가려고 길게 누르는 시간

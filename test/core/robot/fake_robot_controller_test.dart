@@ -3,7 +3,7 @@ import 'package:g_mate/core/robot/fake_robot_controller.dart';
 import 'package:g_mate/core/robot/robot_event.dart';
 import 'package:g_mate/core/robot/robot_sequence.dart';
 
-const _sequence = RobotSequence(
+final _sequence = RobotSequence(
   id: 'seq-1',
   name: '과학실',
   tags: [placeSequenceTag],
@@ -15,7 +15,7 @@ void main() {
 
   setUp(() {
     robot = FakeRobotController(
-      sequences: const [
+      sequences: [
         _sequence,
         RobotSequence(id: 'seq-2', name: '첫 방문 코스', tags: [tourSequenceTag]),
       ],
@@ -66,7 +66,7 @@ void main() {
 
   test('재생 중에 멈추면 IDLE을 보낸다', () async {
     final slow = FakeRobotController(
-      sequences: const [_sequence],
+      sequences: [_sequence],
       stepDelay: const Duration(seconds: 5),
     );
     addTearDown(slow.dispose);

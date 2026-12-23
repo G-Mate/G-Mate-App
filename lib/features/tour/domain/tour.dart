@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../core/robot/robot_sequence.dart';
 import '../../../core/robot/robot_zones.dart';
 import '../../place/domain/region.dart';
+import '../../rules/domain/app_rules.dart';
 
 /// 여러 곳을 돌며 설명하는 학교 투어. 센터에서 만든 "투어" 시퀀스 하나다.
 ///
@@ -43,21 +44,20 @@ class Tour extends Equatable {
     );
   }
 
-  static final _numbered = RegExp(r'^(\d+)\s*[.\-)]\s*(.+)$');
-
   /// 태그 `장소:이름`에서 들르는 장소 이름을 순서대로 읽는다.
   ///
   /// 순서는 태그 순서다. `장소:1.방송실`처럼 번호가 붙은 태그가 있으면 번호 순서가 먼저이고
   /// (같은 번호는 태그 순서), 번호 없는 태그는 그 뒤에 태그 순서로 놓는다.
   static List<String> placeNamesFromTags(Iterable<String> tags) {
+    final rules = AppRules.current.tags;
     final numbered = <(int, String)>[];
     final plain = <String>[];
     for (final tag in tags) {
       final t = tag.trim();
-      if (!t.startsWith(placeTagPrefix)) continue;
-      final body = t.substring(placeTagPrefix.length).trim();
+      if (!t.startsWith(rules.tourPlacePrefix)) continue;
+      final body = t.substring(rules.tourPlacePrefix.length).trim();
       if (body.isEmpty) continue;
-      final match = _numbered.firstMatch(body);
+      final match = rules.tourPlaceNumber.firstMatch(body);
       if (match != null) {
         numbered.add((int.parse(match.group(1)!), match.group(2)!.trim()));
       } else {

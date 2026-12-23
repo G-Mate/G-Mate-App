@@ -60,6 +60,10 @@ flutter test
 
 DB 표를 바꾼 뒤에는 `dart run build_runner build`로 `app_database.g.dart`를 다시 만듭니다.
 
+## 규칙 파일(YAML)
+
+음성 명령(`voice-commands.yaml`), 태그 규칙(`tag-rules.yaml`), 설정 기본값(`app-defaults.yaml`)의 정본은 규칙 저장소 [G-Mate-Documents](https://github.com/G-Mate/G-Mate-Documents)입니다. 앱은 켜질 때 `main`의 raw 파일을 받아 구조를 검사한 뒤 저장하고, 못 받으면 저장본, 없으면 `assets/rules/`의 기본 사본을 씁니다(오프라인이어도 동작). 기본 사본은 규칙 저장소와 같은 값으로 맞춰 둡니다. 받는 주소는 `--dart-define=RULES_BASE_URL=https://raw.githubusercontent.com/G-Mate/G-Mate-Documents/<브랜치 또는 태그>`로 바꿀 수 있습니다. 관리 모드 설정의 [규칙 파일]에서 파일마다(또는 모두) 규칙 저장소에서 직접 받고 지금 쓰는 파일의 내용을 볼 수 있습니다.
+
 ## 문서
 
 - [센터 태그 작성 규칙](docs/center-tags.md): 시퀀스 태그와 zone 규칙 요약(정본은 Notion)

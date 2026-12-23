@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/robot/robot_speed.dart';
+import '../../rules/domain/app_rules.dart';
 
 /// 화면 테마.
 enum ThemeChoice {
@@ -19,6 +20,17 @@ class AppSettings extends Equatable {
     this.speed = RobotSpeed.medium,
     this.theme = ThemeChoice.dark,
   });
+
+  /// 규칙 저장소 app-defaults.yaml(`defaults`)의 기본값으로 만든 설정.
+  /// 저장한 설정이 없을 때 쓴다.
+  factory AppSettings.initial() {
+    final d = AppRules.current.defaults;
+    return AppSettings(
+      region: d.region,
+      speed: d.robotSpeed,
+      theme: d.theme == 'light' ? ThemeChoice.light : ThemeChoice.dark,
+    );
+  }
 
   /// 안내할 지역(예: `1층 내부`). null이면 전체(모든 지역의 장소와 투어).
   final String? region;

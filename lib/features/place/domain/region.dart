@@ -1,5 +1,5 @@
-import '../../../core/robot/robot_sequence.dart';
 import '../../../core/robot/robot_zones.dart';
+import '../../rules/domain/app_rules.dart';
 import 'floor.dart';
 
 /// 지역: 센터 시퀀스 태그에서 `이동`, `투어`, `장소:…`를 뺀 것. 예: `1층 내부`, `1층 외부`.
@@ -9,20 +9,18 @@ import 'floor.dart';
 /// 센터 지도에 zone이 있으면 zone이 먼저다([fromZones]). zone을 못 읽거나 장소가 어느
 /// zone에도 없으면 태그로 나눈다.
 abstract final class Regions {
-  /// 모든 지역의 장소와 투어를 보이는 선택. 저장할 때는 null로 둔다.
-  static const all = '전체';
-
-  static const _indoorSuffix = '내부';
-  static const _outdoorSuffix = '외부';
+  /// 모든 지역의 장소와 투어를 보이는 선택(`전체`). 저장할 때는 null로 둔다.
+  static String get all => AppRules.current.tags.regionAll;
 
   /// [tags]에서 만든 지역들. 겹치는 것은 한 번만 담고 태그 순서를 지킨다.
   static List<String> fromTags(Iterable<String> tags) {
+    final rules = AppRules.current.tags;
     final rest = [
       for (final t in tags.map((t) => t.trim()))
         if (t.isNotEmpty &&
-            t != placeSequenceTag &&
-            t != tourSequenceTag &&
-            !t.startsWith(placeTagPrefix))
+            t != rules.placeKind &&
+            t != rules.tourKind &&
+            !t.startsWith(rules.tourPlacePrefix))
           t,
     ];
     final floor = Floor.fromTags(rest);
@@ -35,10 +33,7 @@ abstract final class Regions {
       if (floor != null && area != null && (isFloor || isArea)) {
         if (!merged) {
           merged = true;
-          final suffix = area == PlaceArea.indoor
-              ? _indoorSuffix
-              : _outdoorSuffix;
-          regions.add('$floor $suffix');
+          regions.add('$floor ${area.regionSuffix}');
         }
       } else {
         regions.add(isFloor ? floor : tag);
@@ -69,7 +64,8 @@ abstract final class Regions {
     if (zone == null || count == 0) return null;
     if (floorOf(zone) != null) return [zone];
     final floor = Floor.labelOf(map.mapName) ?? Floor.fromTags(tags);
-    return [floor == null ? zone : '$floor $zone'];
+    final name = PlaceArea.fromZoneName(zone)?.regionSuffix ?? zone;
+    return [floor == null ? name : '$floor $name'];
   }
 
   /// 지역 이름 앞의 층 표기(예: `1층 내부` → `1층`). 층으로 시작하지 않으면 null.

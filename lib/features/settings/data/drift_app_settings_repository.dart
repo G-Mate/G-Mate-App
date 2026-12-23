@@ -16,7 +16,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
     final query = _db.select(_db.appSettingsTable)
       ..where((t) => t.id.equals(AppDatabase.singleRowId));
     final row = await query.getSingleOrNull();
-    if (row == null) return const AppSettings();
+    if (row == null) return AppSettings.initial();
     return AppSettings(
       region: row.region,
       speed: RobotSpeed.values.asNameMap()[row.speed] ?? RobotSpeed.medium,

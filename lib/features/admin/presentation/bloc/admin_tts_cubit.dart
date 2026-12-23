@@ -27,7 +27,7 @@ class AdminTtsCubit extends Cubit<AdminTtsState> {
       emit(state.copyWith(settings: settings));
 
   /// [기본값으로]: 화면의 값만 되돌린다. 저장은 따로 누른다.
-  void reset() => emit(state.copyWith(settings: const SpeechSettings()));
+  void reset() => emit(state.copyWith(settings: SpeechSettings.initial()));
 
   /// [이 설정으로 듣기]: 화면의 값을 temi에 먼저 넘기고 읽는다. 저장은 하지 않는다.
   Future<void> preview(String text) async {

@@ -6,7 +6,7 @@ import 'package:g_mate/features/tour/domain/tour.dart';
 void main() {
   test('장소 태그에서 장소 목록을 읽고 설명은 그대로 둔다', () {
     final tour = Tour.fromSequence(
-      const RobotSequence(
+      RobotSequence(
         id: 't',
         name: '첫 방문 코스',
         description: '처음 오신 분을 위한 코스예요.\n장소: 아무 글이나 쓸 수 있어요',
@@ -37,7 +37,7 @@ void main() {
 
   test('장소 태그가 없으면 장소 수는 보이지 않는다', () {
     final tour = Tour.fromSequence(
-      const RobotSequence(
+      RobotSequence(
         id: 't',
         name: '코스',
         description: '한 바퀴 도는 코스예요.',
@@ -51,21 +51,21 @@ void main() {
   });
 
   group('zone으로 지역 정하기', () {
-    RobotSequence tour(
-      String places, [
-      List<String> tags = const [tourSequenceTag],
-    ]) => RobotSequence(
+    RobotSequence tour(String places, [List<String>? tags]) => RobotSequence(
       id: 't',
       name: '코스',
       description: '소개',
-      tags: [...tags, for (final n in places.split(', ')) '$placeTagPrefix$n'],
+      tags: [
+        ...(tags ?? [tourSequenceTag]),
+        for (final n in places.split(', ')) '$placeTagPrefix$n',
+      ],
     );
 
     test('지역 태그가 있으면 zone이 달라도 태그가 먼저다', () {
       // 장소는 모두 내부 zone이지만 태그는 1층 외부.
       expect(
         Tour.fromSequence(
-          tour('과학실, 도서관', const [tourSequenceTag, '1층', '실외']),
+          tour('과학실, 도서관', [tourSequenceTag, '1층', '실외']),
           zones: fakeZoneMap,
         ).regions,
         ['1층 외부'],
@@ -87,11 +87,7 @@ void main() {
 
     test('장소 태그가 없으면 지역 태그로 대신한다', () {
       final t = Tour.fromSequence(
-        const RobotSequence(
-          id: 't',
-          name: '코스',
-          tags: [tourSequenceTag, '1층', '실외'],
-        ),
+        RobotSequence(id: 't', name: '코스', tags: [tourSequenceTag, '1층', '실외']),
         zones: fakeZoneMap,
       );
       expect(t.regions, ['1층 외부']);

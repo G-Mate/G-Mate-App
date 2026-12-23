@@ -1,140 +1,192 @@
 import '../../place/domain/place.dart';
+import '../../rules/domain/app_rules.dart';
+import '../../rules/domain/voice_rules.dart';
 import '../../tour/domain/tour.dart';
 import '../domain/voice_script.dart';
 
 /// 화면별 음성 안내 대본. 화면 글과 같은 말을 읽고, 할 수 있는 말을 안내한다.
+///
+/// 읽을 말과 알아들을 말은 규칙 저장소의 voice-commands.yaml에서 읽는다. 어떤 명령이
+/// 무슨 일을 하는지(명령 id)는 화면 코드가 정하므로, 코드가 모르는 id는 무시한다.
+/// 장소·코스 이름 명령은 `dynamicCommands`로 센터 시퀀스에서 만든다.
 abstract final class VoiceScripts {
   static const guideCommand = 'guide';
   static const tourCommand = 'tour';
   static const overviewCommand = 'overview';
+  static const listCommand = 'list';
+  static const startCommand = 'start';
+  static const cancelCommand = 'cancel';
+  static const stopCommand = 'stop';
+  static const doneCommand = 'done';
 
-  static const homeCommands = [
-    VoiceCommand(guideCommand, ['길 찾기', '길 안내', '길']),
-    VoiceCommand(tourCommand, ['학교 투어', '투어']),
-    VoiceCommand(overviewCommand, ['학교 개요', '학교 소개', '개요']),
+  /// 장소·코스 이름 명령 id 앞부분. 뒤에 시퀀스 id가 붙는다.
+  static const placePrefix = 'place:';
+  static const tourPrefix = 'tour:';
+
+  /// 화면 이름(voice-commands.yaml의 `screens` 키).
+  static const homeScreen = 'home';
+  static const placeSelectScreen = 'placeSelect';
+  static const placeConfirmScreen = 'placeConfirm';
+  static const guidingScreen = 'guiding';
+  static const arrivalScreen = 'arrival';
+  static const tourSelectScreen = 'tourSelect';
+  static const tourConfirmScreen = 'tourConfirm';
+  static const tourMovingScreen = 'tourMoving';
+  static const tourDoneScreen = 'tourDone';
+
+  /// 화면마다 코드가 아는 명령 id. 이 밖의 id는 무시한다.
+  static const knownCommands = <String, Set<String>>{
+    homeScreen: {guideCommand, tourCommand, overviewCommand},
+    placeSelectScreen: {listCommand},
+    placeConfirmScreen: {startCommand, cancelCommand},
+    guidingScreen: {stopCommand},
+    arrivalScreen: {doneCommand},
+    tourSelectScreen: {listCommand},
+    tourConfirmScreen: {startCommand, cancelCommand},
+    tourMovingScreen: {stopCommand},
+    tourDoneScreen: {cancelCommand, doneCommand},
+  };
+
+  /// 줄의 `when` 조건 `centerTour`: 센터에서 고른 코스가 있을 때만 읽는다.
+  static const centerTourCondition = 'centerTour';
+
+  static ScreenVoiceRules _rules(String screen) =>
+      AppRules.current.voice.screens[screen] ?? const ScreenVoiceRules();
+
+  /// `{name}` 같은 자리 표시자를 [vars] 값으로 바꾼다.
+  static String _fill(String text, Map<String, String> vars) =>
+      text.replaceAllMapped(
+        RegExp(r'\{(\w+)\}'),
+        (m) => vars[m.group(1)!] ?? m.group(0)!,
+      );
+
+  static List<VoiceCommand> _fixedCommands(String screen) {
+    final known = knownCommands[screen] ?? const {};
+    return [
+      for (final c in _rules(screen).commands)
+        if (known.contains(c.id)) VoiceCommand(c.id, c.phrases),
+    ];
+  }
+
+  static List<VoiceCommand> _dynamicCommands(
+    String screen,
+    String source,
+    String prefix,
+    Iterable<({String key, String name})> items,
+  ) => [
+    for (final rule in _rules(screen).dynamicCommands)
+      if (rule.source == source && rule.idPrefix == prefix)
+        for (final item in items)
+          VoiceCommand('$prefix${item.key}', [
+            for (final phrase in rule.phrases)
+              _fill(phrase, {'name': item.name}),
+          ]),
   ];
 
-  /// 홈: 인사 → 기다린 뒤 메뉴 안내.
-  static const home = VoiceScript(
-    intro: [VoiceLine('무엇을 도와드릴까요? 원하는 메뉴를 골라 주세요.')],
-    hint: '길 찾기, 학교 투어, 학교 개요 중에 원하시는 메뉴를 말씀해 주세요.',
-    commands: homeCommands,
-  );
+  static List<VoiceLine> _intro(
+    String screen,
+    Map<String, String> vars, {
+    bool centerTour = false,
+  }) => [
+    for (final line in _rules(screen).intro)
+      if (line.when == null || (line.when == centerTourCondition && centerTour))
+        VoiceLine(_fill(line.text, vars), cue: line.cue),
+  ];
 
-  static const listCommand = 'list';
-  static const placePrefix = 'place:';
+  static VoiceScript _script(
+    String screen, {
+    Map<String, String> vars = const {},
+    List<VoiceCommand> extraCommands = const [],
+    bool centerTour = false,
+  }) {
+    final rules = _rules(screen);
+    final hint = rules.hint;
+    final wait = rules.waitBeforeHintMs;
+    return VoiceScript(
+      intro: _intro(screen, vars, centerTour: centerTour),
+      hint: hint == null ? null : _fill(hint, vars),
+      commands: [..._fixedCommands(screen), ...extraCommands],
+      waitBeforeHint: wait == null ? null : Duration(milliseconds: wait),
+      hintRepeats: rules.hintRepeats,
+    );
+  }
+
+  /// 명령 [id]를 알아들었을 때 읽을 말([VoiceCommandRule.say]). 없으면 null.
+  static String? _say(String screen, String id, Map<String, String> vars) {
+    for (final c in _rules(screen).commands) {
+      if (c.id == id && c.say != null) return _fill(c.say!, vars);
+    }
+    return null;
+  }
+
+  /// 홈: 인사 → 기다린 뒤 메뉴 안내.
+  static VoiceScript get home => _script(homeScreen);
 
   /// 장소 선택: '길 찾기. 어디로 갈까요?' → 기다린 뒤 장소 목록 안내.
-  static VoiceScript placeSelect(List<Place> places) => VoiceScript(
-    intro: const [VoiceLine('길 찾기. 어디로 갈까요?')],
-    hint:
-        '어떤 장소가 있는지 알고 싶으시면 장소 목록이라고 말씀해 주세요. '
-        '가고 싶은 장소 이름을 말씀하셔도 돼요.',
-    commands: [
-      const VoiceCommand(listCommand, ['장소 목록', '목록', '어디 있어']),
-      for (final p in places) VoiceCommand('$placePrefix${p.key}', [p.name]),
-    ],
+  static VoiceScript placeSelect(List<Place> places) => _script(
+    placeSelectScreen,
+    extraCommands: _dynamicCommands(placeSelectScreen, 'places', placePrefix, [
+      for (final p in places) (key: p.key, name: p.name),
+    ]),
   );
 
   /// 장소 목록을 읽어 주는 말.
-  static String placeList(List<Place> places) =>
-      '갈 수 있는 곳은 ${places.map((p) => p.name).join(', ')}이에요. '
-      '가고 싶은 곳 이름을 말씀해 주세요.';
-
-  static const startCommand = 'start';
-  static const cancelCommand = 'cancel';
+  static String placeList(List<Place> places) {
+    final names = places.map((p) => p.name).join(', ');
+    return _say(placeSelectScreen, listCommand, {'names': names}) ??
+        '갈 수 있는 곳은 $names이에요.';
+  }
 
   /// 장소 확인: '과학실. 이곳으로 안내할까요?' → 기다린 뒤 안내 시작·취소 안내.
-  static VoiceScript placeConfirm(Place place) => VoiceScript(
-    intro: [VoiceLine('${place.name}. 이곳으로 안내할까요?')],
-    hint:
-        '안내 시작을 원하시면 안내 시작, '
-        '다른 곳을 선택하고 싶으시면 취소라고 말씀해 주세요.',
-    commands: const [
-      VoiceCommand(startCommand, ['안내 시작', '시작', '출발']),
-      VoiceCommand(cancelCommand, ['취소', '다른 곳']),
-    ],
-  );
-
-  static const stopCommand = 'stop';
+  static VoiceScript placeConfirm(Place place) =>
+      _script(placeConfirmScreen, vars: {'name': place.name});
 
   /// 이동 중: 출발 멘트 뒤에 '안내 중지'로 멈출 수 있다고 알리고 듣는다.
   /// 그 뒤에도 temi를 불러 '안내 중지'라고 하면 멈춘다.
-  static const guiding = VoiceScript(
-    hint: '안내를 멈추고 싶으시면 언제든 안내 중지라고 말씀해 주세요.',
-    waitBeforeHint: Duration.zero,
-    hintRepeats: 1,
-    commands: [
-      VoiceCommand(stopCommand, ['안내 중지', '안내 그만', '멈춰', '중지']),
-    ],
-  );
-
-  static const doneCommand = 'done';
+  static VoiceScript get guiding => _script(guidingScreen);
 
   /// 도착: 시퀀스가 도착 멘트를 마친 뒤 기다렸다가 마침 안내.
-  static const arrival = VoiceScript(
-    hint: '처음 화면으로 가시려면 마침이라고 말씀해 주세요.',
-    commands: [
-      VoiceCommand(doneCommand, ['마침', '처음으로', '처음 화면', '괜찮아']),
-    ],
-  );
-
-  static const tourPrefix = 'tour:';
+  static VoiceScript get arrival => _script(arrivalScreen);
 
   /// 코스 선택: '학교 투어. 어떤 코스로 둘러볼까요?' → 가운데 코스 → 기다린 뒤
   /// 코스 목록·코스 이름 안내.
-  static VoiceScript tourSelect(List<Tour> tours, Tour? center) => VoiceScript(
-    intro: [
-      const VoiceLine('학교 투어. 어떤 코스로 둘러볼까요?'),
-      if (center != null) VoiceLine(tourCard(center)),
-    ],
-    hint:
-        '어떤 코스가 있는지 알고 싶으시면 코스 목록이라고 말씀해 주세요. '
-        '둘러보고 싶은 코스 이름을 말씀하셔도 돼요.',
-    commands: [
-      const VoiceCommand(listCommand, ['코스 목록', '목록', '어떤 코스']),
-      for (final t in tours) VoiceCommand('$tourPrefix${t.key}', [t.name]),
-    ],
+  static VoiceScript tourSelect(List<Tour> tours, Tour? center) => _script(
+    tourSelectScreen,
+    vars: center == null ? const {} : _tourVars(center),
+    centerTour: center != null,
+    extraCommands: _dynamicCommands(tourSelectScreen, 'tours', tourPrefix, [
+      for (final t in tours) (key: t.key, name: t.name),
+    ]),
   );
+
+  static Map<String, String> _tourVars(Tour tour) => {
+    'name': tour.name,
+    'description': tour.description,
+  };
 
   /// 코스 카드 하나를 읽는 말 (예: '첫 방문 코스. 처음 오신 분이 …').
-  static String tourCard(Tour tour) => '${tour.name}. ${tour.description}';
+  static String tourCard(Tour tour) {
+    final vars = _tourVars(tour);
+    for (final line in _rules(tourSelectScreen).intro) {
+      if (line.when == centerTourCondition) return _fill(line.text, vars);
+    }
+    return '${tour.name}. ${tour.description}';
+  }
 
   /// 코스 목록을 읽어 주는 말.
-  static String tourList(List<Tour> tours) =>
-      '둘러볼 수 있는 코스는 ${tours.map((t) => t.name).join(', ')}이에요. '
-      '원하시는 코스 이름을 말씀해 주세요.';
+  static String tourList(List<Tour> tours) {
+    final names = tours.map((t) => t.name).join(', ');
+    return _say(tourSelectScreen, listCommand, {'names': names}) ??
+        '둘러볼 수 있는 코스는 $names이에요.';
+  }
 
   /// 코스 확인: 코스 이름과 소개 → 기다린 뒤 시작·취소 안내.
-  static VoiceScript tourConfirm(Tour tour) => VoiceScript(
-    intro: [VoiceLine('${tour.name}. 이 코스로 투어를 시작할까요?')],
-    hint:
-        '투어를 시작하시려면 투어 시작, '
-        '다른 코스를 보시려면 다른 코스라고 말씀해 주세요.',
-    commands: const [
-      VoiceCommand(startCommand, ['투어 시작', '시작', '출발']),
-      VoiceCommand(cancelCommand, ['다른 코스', '취소']),
-    ],
-  );
+  static VoiceScript tourConfirm(Tour tour) =>
+      _script(tourConfirmScreen, vars: {'name': tour.name});
 
   /// 투어 시작: 시작하면 '투어 중지'로 멈출 수 있다고 알리고 듣는다.
-  static const tourMoving = VoiceScript(
-    hint: '투어를 멈추고 싶으시면 언제든 투어 중지라고 말씀해 주세요.',
-    waitBeforeHint: Duration.zero,
-    hintRepeats: 1,
-    commands: [
-      VoiceCommand(stopCommand, ['투어 중지', '투어 그만', '멈춰', '중지']),
-    ],
-  );
+  static VoiceScript get tourMoving => _script(tourMovingScreen);
 
   /// 투어 끝: 마침 멘트(시퀀스가 들려 줌) 뒤 기다렸다가 다른 코스·처음으로 안내.
-  static const tourDone = VoiceScript(
-    hint:
-        '다른 코스를 보시려면 다른 코스, '
-        '처음 화면으로 가시려면 처음으로라고 말씀해 주세요.',
-    commands: [
-      VoiceCommand(cancelCommand, ['다른 코스', '코스 보기']),
-      VoiceCommand(doneCommand, ['처음으로', '처음 화면', '마침', '괜찮아']),
-    ],
-  );
+  static VoiceScript get tourDone => _script(tourDoneScreen);
 }

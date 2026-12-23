@@ -11,6 +11,9 @@ import '../features/place/data/robot_floor_repository.dart';
 import '../features/place/data/sequence_place_repository.dart';
 import '../features/place/domain/floor_repository.dart';
 import '../features/place/domain/place_repository.dart';
+import '../features/rules/data/cached_rules_repository.dart';
+import '../features/rules/data/rules_sources.dart';
+import '../features/rules/domain/rules_repository.dart';
 import '../features/settings/data/drift_app_settings_repository.dart';
 import '../features/settings/domain/app_settings_repository.dart';
 import '../features/speech/data/drift_speech_settings_repository.dart';
@@ -36,6 +39,13 @@ void configureDependencies() {
     ..registerLazySingleton<AppDatabase>(
       () => AppDatabase(driftDatabase(name: _databaseName)),
       dispose: (db) => db.close(),
+    )
+    ..registerLazySingleton<RulesRepository>(
+      () => CachedRulesRepository(
+        remote: HttpRulesRemote(),
+        store: FileRulesStore(),
+        assets: BundleRulesAssets(),
+      ),
     )
     ..registerLazySingleton<PlaceRepository>(
       () => SequencePlaceRepository(getIt()),

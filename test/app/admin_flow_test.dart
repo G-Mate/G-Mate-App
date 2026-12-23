@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/app/di.dart';
@@ -10,9 +12,12 @@ import 'package:g_mate/features/admin/presentation/admin_pin_change_page.dart';
 import 'package:g_mate/features/admin/presentation/admin_pin_page.dart';
 import 'package:g_mate/features/admin/presentation/admin_tts_page.dart';
 import 'package:g_mate/features/home/presentation/home_page.dart';
+import 'package:g_mate/features/rules/domain/rules_files.dart';
 import 'package:g_mate/features/settings/domain/app_settings.dart';
 import 'package:g_mate/features/settings/domain/app_settings_repository.dart';
 
+import '../features/rules/rules_fakes.dart';
+import '../flutter_test_config.dart';
 import '../helpers/test_app.dart';
 
 void main() {
@@ -125,7 +130,7 @@ void main() {
   testWidgets('지역을 고르면 그 지역의 장소와 투어만 보인다', (tester) async {
     useTabletView(tester);
     await registerTestDependencies(
-      sequences: const [
+      sequences: [
         RobotSequence(
           id: 'a',
           name: '교무실',
@@ -173,5 +178,99 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(robot.ttsVoice?.male, isTrue);
+  });
+
+  testWidgets('규칙 파일 화면에서 파일마다 받고 내용을 본다', (tester) async {
+    useTabletView(tester);
+    final remote = FakeRulesRemote({
+      RulesFileKind.tags: readAssetRuleFiles().tagRules.replaceFirst(
+        'place: 이동',
+        'place: 길안내',
+      ),
+    });
+    await registerTestDependencies(rulesRemote: remote);
+    await tester.pumpWidget(testApp(AppRoutes.adminHome));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(findText('규칙 파일'));
+    expect(findText('파일 3개'), findsOneWidget);
+
+    await tester.tap(findText('규칙 파일'));
+    await tester.pumpAndSettle();
+    expect(findText('음성 안내와 명령'), findsOneWidget);
+    expect(findText('설정 기본값'), findsOneWidget);
+    expect(findText('태그 규칙'), findsOneWidget);
+    expect(findText('앱에 들어 있는 기본 규칙'), findsNWidgets(3));
+    // 이름 옆에 파일명이 보이고, 받는 주소와 되돌리기는 화면에 없다.
+    expect(findText('voice-commands.yaml'), findsOneWidget);
+    expect(findText('app-defaults.yaml'), findsOneWidget);
+    expect(findText('tag-rules.yaml'), findsOneWidget);
+    expect(findTextContaining('example.test'), findsNothing);
+    expect(findTextContaining('되돌리'), findsNothing);
+
+    // 태그 규칙 줄의 [받기]만 받는다.
+    await tester.tap(find.widgetWithText(GmButton, '받기').at(2));
+    await tester.pumpAndSettle();
+    expect(remote.fetched, ['tag-rules.yaml']);
+    expect(findText('새 규칙을 받았어요. 다음 화면부터 적용돼요'), findsOneWidget);
+    expect(findText('앱에 들어 있는 기본 규칙'), findsNWidgets(2));
+
+    // 못 받은 파일은 이유가 보이고 [다시 받기]가 된다.
+    await tester.tap(find.widgetWithText(GmButton, '받기').first);
+    await tester.pumpAndSettle();
+    expect(findText('인터넷에 연결하지 못했어요. 쓰던 규칙은 그대로예요'), findsOneWidget);
+    expect(findText('다시 받기'), findsOneWidget);
+
+    // 줄을 누르면 지금 쓰는 파일의 내용을 읽는다. 주석도 같이 보인다.
+    await tester.tap(findText('태그 규칙'));
+    await tester.pumpAndSettle();
+    expect(findText('태그 규칙'), findsOneWidget);
+    expect(findText('tag-rules.yaml'), findsOneWidget);
+    expect(
+      find.textContaining('place: 길안내', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('# G-Mate 태그 규칙', findRichText: true),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('규칙 파일 화면에서 모두 받기는 파일마다 결과를 따로 보여 준다', (tester) async {
+    useTabletView(tester);
+    final remote = FakeRulesRemote({
+      RulesFileKind.tags: readAssetRuleFiles().tagRules,
+    })..errors[RulesFileKind.voice] = TimeoutException('slow');
+    await registerTestDependencies(rulesRemote: remote);
+    await tester.pumpWidget(testApp(AppRoutes.adminRules));
+    await tester.pumpAndSettle();
+
+    await tester.tap(findText('모두 받기'));
+    await tester.pumpAndSettle();
+    expect(findText('새 규칙을 받았어요. 다음 화면부터 적용돼요'), findsOneWidget);
+    expect(findText('시간이 오래 걸려 멈췄어요. 쓰던 규칙은 그대로예요'), findsOneWidget);
+    expect(findText('인터넷에 연결하지 못했어요. 쓰던 규칙은 그대로예요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('규칙 파일 내용 보기에서 이 파일만 받는다', (tester) async {
+    useTabletView(tester);
+    final remote = FakeRulesRemote({
+      RulesFileKind.voice: readAssetRuleFiles().voiceCommands,
+    });
+    await registerTestDependencies(rulesRemote: remote);
+    await tester.pumpWidget(
+      testApp(AppRoutes.adminRuleFilePath(RulesFileKind.voice.name)),
+    );
+    await tester.pumpAndSettle();
+    expect(findText('음성 안내와 명령'), findsOneWidget);
+    expect(findText('voice-commands.yaml'), findsOneWidget);
+    expect(findTextContaining('example.test'), findsNothing);
+
+    await tester.tap(findText('받기'));
+    await tester.pumpAndSettle();
+    expect(remote.fetched, ['voice-commands.yaml']);
+    expect(findText('새 규칙을 받았어요. 다음 화면부터 적용돼요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
