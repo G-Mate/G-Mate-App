@@ -5,13 +5,13 @@ import 'app_rules.dart';
 /// 지금 쓰는 규칙이 어디서 왔는지.
 enum RulesSource {
   /// 이번 실행에서 규칙 저장소에서 새로 받았다.
-  remote('원격에서 받음'),
+  remote('방금 받은 규칙'),
 
   /// 지난번에 받아 저장해 둔 것이다.
-  saved('저장본'),
+  saved('저장해 둔 규칙'),
 
   /// 앱에 넣어 둔 기본 사본이다.
-  assets('앱 기본 사본');
+  assets('앱 기본 규칙');
 
   const RulesSource(this.label);
 

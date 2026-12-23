@@ -4,6 +4,7 @@ import '../theme/app_semantic_colors.dart';
 import '../theme/app_tokens.dart';
 import 'gm_button.dart';
 
+/// [confirmVariant]는 확인 버튼 색(기본 빨강, 멈추는 행동이 아니면 파랑 primary).
 /// 되돌리기 어려운 행동([안내 중지], [투어 중지]) 전에 한 번 더 묻는 창.
 ///
 /// 방문객이 모르고 눌렀을 때를 위한 것이라 [계속하기]를 왼쪽 큰 버튼으로,
@@ -14,6 +15,7 @@ Future<bool> showGmConfirmDialog(
   required String confirmLabel,
   String? message,
   String cancelLabel = '계속하기',
+  GmButtonVariant confirmVariant = GmButtonVariant.danger,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -22,6 +24,7 @@ Future<bool> showGmConfirmDialog(
       message: message,
       confirmLabel: confirmLabel,
       cancelLabel: cancelLabel,
+      confirmVariant: confirmVariant,
     ),
   );
   return result ?? false;
@@ -32,6 +35,7 @@ class _GmConfirmDialog extends StatelessWidget {
     required this.title,
     required this.confirmLabel,
     required this.cancelLabel,
+    required this.confirmVariant,
     this.message,
   });
 
@@ -39,6 +43,7 @@ class _GmConfirmDialog extends StatelessWidget {
   final String? message;
   final String confirmLabel;
   final String cancelLabel;
+  final GmButtonVariant confirmVariant;
 
   static const _width = 520.0;
 
@@ -80,7 +85,7 @@ class _GmConfirmDialog extends StatelessWidget {
                   Expanded(
                     child: GmButton(
                       label: confirmLabel,
-                      variant: GmButtonVariant.danger,
+                      variant: confirmVariant,
                       expanded: true,
                       onPressed: () => Navigator.of(context).pop(true),
                     ),

@@ -7,6 +7,7 @@ import '../../../core/design_system.dart';
 import '../../../core/robot/robot_speed.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../settings/presentation/bloc/app_settings_cubit.dart';
+import '../../rules/domain/rules_status.dart';
 import 'bloc/admin_home_cubit.dart';
 
 /// 관리 모드 메인 - 설정. 줄마다 아이콘, 이름과 설명, 오른쪽에 값이나 고르는 칸을 둔다.
@@ -62,11 +63,18 @@ class AdminHomePage extends StatelessWidget {
                   onChanged: cubit.selectTheme,
                 ),
               ),
-              _SettingRow(
-                icon: Icons.cloud_download_rounded,
-                title: '규칙 파일',
-                description: '음성 명령·태그 규칙·기본값을 규칙 저장소에서 받기',
-                onTap: () => context.push(AppRoutes.adminRules),
+              BlocBuilder<AdminHomeCubit, RulesSource?>(
+                builder: (context, source) => _SettingRow(
+                  icon: Icons.cloud_download_rounded,
+                  title: '규칙 파일',
+                  description: '음성 명령·태그 규칙·기본값을 규칙 저장소에서 받기',
+                  value: source?.label,
+                  onTap: () async {
+                    final home = context.read<AdminHomeCubit>();
+                    await context.push<void>(AppRoutes.adminRules);
+                    await home.loadRulesSource();
+                  },
+                ),
               ),
               _SettingRow(
                 icon: Icons.lock_rounded,

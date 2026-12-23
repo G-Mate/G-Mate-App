@@ -207,7 +207,9 @@ GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
     GoRoute(
       path: AppRoutes.adminHome,
       builder: (context, state) => BlocProvider(
-        create: (_) => AdminHomeCubit(getIt<RobotController>()),
+        create: (_) =>
+            AdminHomeCubit(getIt<RobotController>(), getIt<RulesRepository>())
+              ..loadRulesSource(),
         child: const AdminHomePage(),
       ),
     ),
