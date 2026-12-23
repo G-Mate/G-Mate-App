@@ -1,7 +1,12 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart'
-    show OpeningDetails, QueryExecutor, QueryExecutorUser, driftRuntimeOptions;
+    show
+        OpeningDetails,
+        QueryExecutor,
+        QueryExecutorUser,
+        Value,
+        driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/database/app_database.dart';
@@ -136,7 +141,7 @@ void main() {
 
     const settings = AppSettings(
       region: '1층 내부',
-      speed: RobotSpeed.slow,
+      speed: 12,
       theme: ThemeChoice.light,
     );
     await repo.save(settings);
@@ -145,6 +150,29 @@ void main() {
     // 전체(null)로 되돌려도 저장된다.
     await repo.save(settings.copyWith(clearRegion: true));
     expect((await repo.load()).region, isNull);
+  });
+
+  test('예전에 이름으로 저장한 이동 속도는 숫자로 옮겨 읽고, 이상한 값은 처음 값으로 읽는다', () async {
+    final repo = DriftAppSettingsRepository(db);
+    Future<int> speedOf(String stored) async {
+      await db
+          .into(db.appSettingsTable)
+          .insertOnConflictUpdate(
+            AppSettingsTableCompanion(
+              id: const Value(AppDatabase.singleRowId),
+              speed: Value(stored),
+            ),
+          );
+      return (await repo.load()).speed;
+    }
+
+    expect(await speedOf('slow'), 4);
+    expect(await speedOf('medium'), 7);
+    expect(await speedOf('high'), 10);
+    expect(await speedOf('9'), 9);
+    expect(await speedOf('99'), GoToSpeed.max);
+    expect(await speedOf('0'), GoToSpeed.min);
+    expect(await speedOf('빠름'), GoToSpeed.initial);
   });
 
   test('명령 기다리는 시간을 저장하고 다시 읽는다', () async {

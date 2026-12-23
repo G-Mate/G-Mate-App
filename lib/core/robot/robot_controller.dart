@@ -50,9 +50,10 @@ abstract interface class RobotController {
   /// 듣고 있던 것을 멈춘다.
   Future<void> finishConversation();
 
-  /// temi가 장소로 이동하는 빠르기를 정한다 (temi `setGoToSpeed`, SETTINGS 권한).
+  /// temi가 장소로 이동하는 빠르기를 정한다 (temi `setCurrentGoToSpeed`, SETTINGS 권한).
+  /// [tenths]는 0.1 m/s 단위 정수다(7 = 0.7 m/s, [GoToSpeed] 범위).
   /// 권한이 없으면 temi에 허용을 요청하고 오류를 던지며, 허용하면 받아 둔 값이 적용된다.
-  Future<void> setGoToSpeed(RobotSpeed speed);
+  Future<void> setGoToSpeed(int tenths);
 
   /// 읽는 목소리와 음량을 정한다 (temi `setTtsVoice`, `setVolume`, SETTINGS 권한).
   /// 목소리 설정은 Global 버전 temi만 지원한다.

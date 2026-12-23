@@ -47,7 +47,10 @@ class AppSettingsCubit extends Cubit<AppSettings> {
   Future<void> selectTheme(ThemeChoice theme) =>
       _change(state.copyWith(theme: theme));
 
-  Future<void> selectSpeed(RobotSpeed speed) async {
+  /// 이동 속도를 [tenths](0.1 m/s 단위)로 정한다. 범위를 벗어나면 끝 값으로 맞춘다.
+  Future<void> selectSpeed(int tenths) async {
+    final speed = GoToSpeed.clamp(tenths);
+    if (speed == state.speed) return;
     await _change(state.copyWith(speed: speed));
     await _applySpeed();
   }

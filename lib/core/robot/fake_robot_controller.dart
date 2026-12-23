@@ -5,7 +5,6 @@ import 'robot_controller.dart';
 import 'robot_event.dart';
 import 'robot_map.dart';
 import 'robot_sequence.dart';
-import 'robot_speed.dart';
 import 'robot_zones.dart';
 
 /// 로봇 없이 개발할 때 쓰는 예시 시퀀스.
@@ -248,13 +247,13 @@ class FakeRobotController implements RobotController {
   }
 
   /// [setGoToSpeed]로 마지막에 정한 이동 속도. 테스트에서 확인한다.
-  RobotSpeed? goToSpeed;
+  int? goToSpeed;
 
   /// [setTtsVoice]로 마지막에 정한 목소리. 테스트에서 확인한다.
   ({bool male, double speed, int pitch, int volume})? ttsVoice;
 
   @override
-  Future<void> setGoToSpeed(RobotSpeed speed) async => goToSpeed = speed;
+  Future<void> setGoToSpeed(int tenths) async => goToSpeed = tenths;
 
   @override
   Future<void> setTtsVoice({
