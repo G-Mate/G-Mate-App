@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsFlag;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +7,6 @@ import 'package:g_mate/app/di.dart';
 import 'package:g_mate/app/routes.dart';
 import 'package:g_mate/core/design_system.dart';
 import 'package:g_mate/core/robot/robot_sequence.dart';
-import 'package:g_mate/core/robot/robot_speed.dart';
 import 'package:g_mate/features/admin/domain/admin_pin_repository.dart';
 import 'package:g_mate/features/admin/presentation/admin_pin_change_page.dart';
 import 'package:g_mate/features/admin/presentation/admin_pin_page.dart';
@@ -120,11 +120,75 @@ void main() {
 
     await tester.tap(findText('빠르게'));
     await tester.pumpAndSettle();
-    expect(robot.goToSpeed, RobotSpeed.high);
-    expect(
-      (await getIt<AppSettingsRepository>().load()).speed,
-      RobotSpeed.high,
+    expect(robot.goToSpeed, 10);
+    expect((await getIt<AppSettingsRepository>().load()).speed, 10);
+    expect(findText('1.0'), findsOneWidget);
+  });
+
+  testWidgets('이동 속도 칸에서 0.1씩 바꾸고 세 값일 때만 버튼이 선택 표시된다', (tester) async {
+    final semantics = tester.ensureSemantics();
+    useTabletView(tester);
+    final robot = await registerTestDependencies();
+    await tester.pumpWidget(testApp(AppRoutes.adminHome));
+    await tester.pumpAndSettle();
+
+    bool selected(String label) => tester
+        .getSemantics(find.bySemanticsLabel(label))
+        .hasFlag(SemanticsFlag.isSelected);
+
+    // 처음은 0.7 m/s, 보통이 선택돼 있다.
+    expect(findText('0.7'), findsOneWidget);
+    expect(findText('m/s'), findsOneWidget);
+    expect(selected('보통'), isTrue);
+
+    await tester.tap(find.bySemanticsLabel('0.1 빠르게'));
+    await tester.pumpAndSettle();
+    expect(findText('0.8'), findsOneWidget);
+    expect(robot.goToSpeed, 8);
+    expect((await getIt<AppSettingsRepository>().load()).speed, 8);
+    // 0.8은 세 값이 아니라서 선택 표시가 없다.
+    expect(selected('느리게'), isFalse);
+    expect(selected('보통'), isFalse);
+    expect(selected('빠르게'), isFalse);
+
+    // 느리게(0.4)를 누르면 숫자도 바뀐다.
+    await tester.tap(findText('느리게'));
+    await tester.pumpAndSettle();
+    expect(findText('0.4'), findsOneWidget);
+    expect(selected('느리게'), isTrue);
+    expect(robot.goToSpeed, 4);
+
+    // 0.1 끝에서는 줄이는 버튼이 흐리고 눌러도 바뀌지 않는다.
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.bySemanticsLabel('0.1 느리게'));
+      await tester.pumpAndSettle();
+    }
+    expect(findText('0.1'), findsOneWidget);
+    expect(robot.goToSpeed, 1);
+    final lessOpacity = tester.widget<Opacity>(
+      find.ancestor(
+        of: find.byIcon(Icons.remove_rounded),
+        matching: find.byType(Opacity),
+      ),
     );
+    expect(lessOpacity.opacity, 0.35);
+
+    // 1.5 끝에서는 늘리는 버튼이 흐리다.
+    for (var i = 0; i < 16; i++) {
+      await tester.tap(find.bySemanticsLabel('0.1 빠르게'));
+      await tester.pumpAndSettle();
+    }
+    expect(findText('1.5'), findsOneWidget);
+    expect(robot.goToSpeed, 15);
+    final moreOpacity = tester.widget<Opacity>(
+      find.ancestor(
+        of: find.byIcon(Icons.add_rounded),
+        matching: find.byType(Opacity),
+      ),
+    );
+    expect(moreOpacity.opacity, 0.35);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   testWidgets('지역을 고르면 그 지역의 장소와 투어만 보인다', (tester) async {

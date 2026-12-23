@@ -8,6 +8,7 @@ import '../../../core/robot/robot_speed.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../settings/presentation/bloc/app_settings_cubit.dart';
 import 'bloc/admin_home_cubit.dart';
+import 'widgets/speed_stepper.dart';
 
 /// 관리 모드 메인 - 설정. 줄마다 아이콘, 이름과 설명, 오른쪽에 값이나 고르는 칸을 둔다.
 /// 지역·음성·PIN은 눌러서 세부 화면으로 가고, 이동 속도와 화면 테마는 바로 바꾼다.
@@ -38,11 +39,24 @@ class AdminHomePage extends StatelessWidget {
                 icon: Icons.speed_rounded,
                 title: '이동 속도',
                 description: '안내할 때 temi가 움직이는 빠르기',
-                control: GmSegmented<RobotSpeed>(
-                  semanticLabel: '이동 속도',
-                  options: [for (final s in RobotSpeed.values) (s.label, s)],
-                  value: settings.speed,
-                  onChanged: cubit.selectSpeed,
+                control: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SpeedStepper(
+                      tenths: settings.speed,
+                      onChanged: cubit.selectSpeed,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    // 숫자가 세 값과 같을 때만 그 버튼이 선택 표시된다.
+                    GmSegmented<int>(
+                      semanticLabel: '이동 속도 고르기',
+                      options: [
+                        for (final s in RobotSpeed.values) (s.label, s.tenths),
+                      ],
+                      value: settings.speed,
+                      onChanged: cubit.selectSpeed,
+                    ),
+                  ],
                 ),
               ),
               _SettingRow(

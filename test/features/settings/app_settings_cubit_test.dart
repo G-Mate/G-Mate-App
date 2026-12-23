@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/robot/fake_robot_controller.dart';
 import 'package:g_mate/core/robot/robot_map.dart';
-import 'package:g_mate/core/robot/robot_speed.dart';
 import 'package:g_mate/features/place/data/robot_floor_repository.dart';
 import 'package:g_mate/features/place/data/sequence_place_repository.dart';
 import 'package:g_mate/features/settings/data/in_memory_app_settings_repository.dart';
@@ -44,13 +43,13 @@ void main() {
   });
 
   test('앱이 켜지면 저장된 이동 속도와 음성 설정을 temi에 넘긴다', () async {
-    await repo.save(const AppSettings(speed: RobotSpeed.high));
+    await repo.save(const AppSettings(speed: 10));
     await speech.save(
       const SpeechSettings(gender: VoiceGender.male, volume: 9),
     );
     await cubit.load();
 
-    expect(robot.goToSpeed, RobotSpeed.high);
+    expect(robot.goToSpeed, 10);
     expect(robot.ttsVoice?.male, isTrue);
     expect(robot.ttsVoice?.volume, 9);
   });
@@ -58,14 +57,28 @@ void main() {
   test('테마, 속도, 지역을 바꾸면 저장한다', () async {
     await cubit.load();
     await cubit.selectTheme(ThemeChoice.light);
-    await cubit.selectSpeed(RobotSpeed.slow);
+    await cubit.selectSpeed(4);
     await cubit.selectRegion('1층 내부');
 
     final saved = await repo.load();
     expect(saved.theme, ThemeChoice.light);
-    expect(saved.speed, RobotSpeed.slow);
+    expect(saved.speed, 4);
     expect(saved.region, '1층 내부');
-    expect(robot.goToSpeed, RobotSpeed.slow);
+    expect(robot.goToSpeed, 4);
+  });
+
+  test('이동 속도는 0.1~1.5 m/s 안으로 맞춰 저장하고 temi에 넘긴다', () async {
+    await cubit.load();
+    expect(cubit.state.speed, 7);
+    await cubit.selectSpeed(8);
+    expect(robot.goToSpeed, 8);
+    expect((await repo.load()).speed, 8);
+    await cubit.selectSpeed(0);
+    expect(cubit.state.speed, 1);
+    expect(robot.goToSpeed, 1);
+    await cubit.selectSpeed(99);
+    expect(cubit.state.speed, 15);
+    expect(robot.goToSpeed, 15);
   });
 
   test('지역을 고르면 그 층의 지도를 한 번만 불러온다', () async {

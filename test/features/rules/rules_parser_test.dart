@@ -133,6 +133,20 @@ void main() {
       );
     });
 
+    test('이동 속도 기본값은 0.1 m/s 정수로 바뀌어 설정의 처음 값이 된다', () {
+      for (final (name, tenths) in [('slow', 4), ('medium', 7), ('high', 10)]) {
+        final defaults = readAssetRuleFiles().appDefaults.replaceFirst(
+          'default: medium',
+          'default: $name',
+        );
+        final rules = RulesParser.parse(_files(defaults: defaults));
+        final saved = AppRules.current;
+        AppRules.use(rules);
+        addTearDown(() => AppRules.use(saved));
+        expect(AppSettings.initial().speed, tenths);
+      }
+    });
+
     test('알 수 없는 이동 속도는 거절한다', () {
       final broken = readAssetRuleFiles().appDefaults.replaceFirst(
         'default: medium',

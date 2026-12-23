@@ -19,7 +19,7 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
     if (row == null) return AppSettings.initial();
     return AppSettings(
       region: row.region,
-      speed: RobotSpeed.values.asNameMap()[row.speed] ?? RobotSpeed.medium,
+      speed: _parseSpeed(row.speed),
       theme: ThemeChoice.values.asNameMap()[row.theme] ?? ThemeChoice.dark,
     );
   }
@@ -31,8 +31,17 @@ class DriftAppSettingsRepository implements AppSettingsRepository {
         AppSettingsTableCompanion(
           id: const Value(AppDatabase.singleRowId),
           region: Value(settings.region),
-          speed: Value(settings.speed.name),
+          speed: Value(settings.speed.toString()),
           theme: Value(settings.theme.name),
         ),
       );
+
+  /// 저장한 글을 0.1 m/s 단위 정수로 읽는다. 예전에 이름(slow/medium/high)으로
+  /// 저장한 값은 같은 빠르기의 숫자로 옮긴다.
+  static int _parseSpeed(String stored) {
+    final legacy = RobotSpeed.values.asNameMap()[stored];
+    if (legacy != null) return legacy.tenths;
+    final tenths = int.tryParse(stored);
+    return tenths == null ? GoToSpeed.initial : GoToSpeed.clamp(tenths);
+  }
 }

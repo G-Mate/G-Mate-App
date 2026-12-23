@@ -9,7 +9,6 @@ import com.robotemi.sdk.constants.Gender
 import com.robotemi.sdk.constants.HomeScreenMode
 import com.robotemi.sdk.constants.SequenceCommand
 import com.robotemi.sdk.listeners.OnConversationStatusChangedListener
-import com.robotemi.sdk.navigation.model.SpeedLevel
 import com.robotemi.sdk.listeners.OnRobotReadyListener
 import com.robotemi.sdk.permission.OnRequestPermissionResultListener
 import com.robotemi.sdk.permission.Permission
@@ -54,7 +53,7 @@ class TemiBridge(
      * SETTINGS 권한이 없어 적용하지 못한 설정. 권한을 허용받으면 바로 적용한다.
      * (이동 속도, 목소리, 음량 모두 SETTINGS 권한이 필요하다.)
      */
-    private var pendingSpeed: SpeedLevel? = null
+    private var pendingSpeed: Float? = null
     private var pendingVoice: TtsVoice? = null
     private var pendingVolume: Int? = null
 
@@ -230,16 +229,13 @@ class TemiBridge(
                 result.success(null)
             }
             "setGoToSpeed" -> {
-                val level = when (call.argument<String>("level")) {
-                    "slow" -> SpeedLevel.SLOW
-                    "medium" -> SpeedLevel.MEDIUM
-                    "high" -> SpeedLevel.HIGH
-                    else -> null
-                }
-                if (level == null) {
-                    result.error(BAD_ARGUMENT, "level이 맞지 않습니다", null)
+                // 0.1 m/s 단위 정수(7 = 0.7 m/s). temi는 0.1~1.5 m/s를 받는다.
+                val tenths = call.argument<Int>("tenths")
+                if (tenths == null || tenths !in 1..15) {
+                    result.error(BAD_ARGUMENT, "tenths가 맞지 않습니다", null)
                     return
                 }
+                val level = tenths / 10f
                 pendingSpeed = level
                 if (!requestSettingsPermission()) {
                     result.error(NO_PERMISSION, "SETTINGS 권한을 허용하면 적용됩니다", null)
@@ -322,7 +318,8 @@ class TemiBridge(
     private fun applyPendingSettings() {
         pendingSpeed?.let {
             try {
-                robot.setGoToSpeed(it)
+                // 0.1~1.5 m/s를 직접 정한다. 반환값은 temi가 돌려주는 결과 코드이며 의미는 실기에서 확인한다.
+                android.util.Log.i("GMate", "이동 속도 ${it}m/s 적용=${robot.setCurrentGoToSpeed(it)}")
             } catch (t: Throwable) {
                 android.util.Log.w("GMate", "이동 속도 적용 실패: ${t.javaClass.simpleName}: ${t.message}")
             }
