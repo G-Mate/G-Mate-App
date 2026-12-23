@@ -216,8 +216,9 @@ class TemiBridge(
                     result.error(BAD_ARGUMENT, "id가 없습니다", null)
                     return
                 }
-                // withoutUI=true: temi의 시퀀스 재생 화면을 띄우지 않고 앱 화면을 그대로 둔다.
-                robot.playSequence(id, true)
+                // 두 번째 인자는 withPlayer(SDK 1.138.0 jar 확인)다. true면 temi의 시퀀스 플레이어
+                // 패널(일시정지·재생·이전·다음)을 띄우므로 앱 화면을 그대로 두려고 false로 부른다.
+                robot.playSequence(id, false)
                 result.success(null)
             }
             "stopSequence" -> {
@@ -457,7 +458,8 @@ class TemiBridge(
             robot.toggleNavigationBillboard(false)
             // 일정 시간이 지나면 temi가 대기(화면 꺼짐) 모드로 들어가지 않게 한다.
             robot.enableStandBy(false)
-            // 상단 바(전원, 설정 메뉴 등)가 앱 UI 위에 보여 방문객이 누르지 않게 숨긴다.
+            // 상단 바(전원, 설정 메뉴 등)를 접어 둔다. 인자 이름은 completely이고 false(기본값)는
+            // 완전히 없애지 않고 접힌 상태로 두는 것이다(SDK 1.138.0 jar 확인).
             robot.hideTopBar(false)
             android.util.Log.i("GMate", "kiosk=${robot.isSelectedKioskApp()} standBy=${robot.isStandByOn()}")
         } catch (t: Throwable) {
