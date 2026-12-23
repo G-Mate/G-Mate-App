@@ -61,23 +61,27 @@ void main() {
       tags: [...tags, for (final n in places.split(', ')) '$placeTagPrefix$n'],
     );
 
-    test('장소가 모두 같은 zone이면 그 zone이 지역이다', () {
+    test('지역 태그가 있으면 zone이 달라도 태그가 먼저다', () {
+      // 장소는 모두 내부 zone이지만 태그는 1층 외부.
+      expect(
+        Tour.fromSequence(
+          tour('과학실, 도서관', const [tourSequenceTag, '1층', '실외']),
+          zones: fakeZoneMap,
+        ).regions,
+        ['1층 외부'],
+      );
+    });
+
+    test('지역 태그가 없으면 장소가 모두 같은 zone일 때 그 zone이 지역이다', () {
       expect(Tour.fromSequence(tour('과학실, 도서관'), zones: fakeZoneMap).regions, [
         '1층 내부',
       ]);
     });
 
-    test('zone이 갈리면 태그로 대신한다(태그도 없으면 모든 지역에서 보임)', () {
+    test('지역 태그도 없고 zone이 갈리면 지역 없음(모든 지역에서 보임)', () {
       expect(
         Tour.fromSequence(tour('과학실, 운동장'), zones: fakeZoneMap).regions,
         isEmpty,
-      );
-      expect(
-        Tour.fromSequence(
-          tour('과학실, 운동장', const [tourSequenceTag, '1층']),
-          zones: fakeZoneMap,
-        ).regions,
-        ['1층'],
       );
     });
 

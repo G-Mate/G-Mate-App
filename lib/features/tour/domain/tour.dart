@@ -19,22 +19,26 @@ class Tour extends Equatable {
     this.placeNames = const [],
   });
 
-  /// 태그 `장소:이름`들이 가리키는 위치가 모두 같은 [zones]의 zone 안이면 그 zone을
-  /// 지역으로 쓰고, 아니면 시퀀스 태그로 대신한다. 설명은 그대로 둔다.
+  /// 지역은 시퀀스의 지역 태그(`1층`+`실내` 등)가 먼저다. 투어는 내부와 외부를 함께 도는
+  /// 경로일 수 있어서 사람이 단 태그를 믿는다. 지역 태그가 하나도 없을 때만, `장소:이름`
+  /// 태그가 가리키는 위치가 모두 같은 [zones]의 zone 안이면 그 zone을 지역으로 쓴다.
+  /// 설명은 그대로 둔다.
   factory Tour.fromSequence(
     RobotSequence sequence, {
     RobotZoneMap zones = RobotZoneMap.empty,
   }) {
     final placeNames = placeNamesFromTags(sequence.tags);
+    final tagRegions = Regions.fromTags(sequence.tags);
     return Tour(
       key: sequence.id,
       name: sequence.name,
       description: sequence.description,
       stepCount: sequence.stepCount,
       imageUrl: sequence.imageUrl,
-      regions:
-          Regions.fromZones(zones, placeNames, tags: sequence.tags) ??
-          Regions.fromTags(sequence.tags),
+      regions: tagRegions.isNotEmpty
+          ? tagRegions
+          : Regions.fromZones(zones, placeNames, tags: sequence.tags) ??
+                const [],
       placeNames: placeNames,
     );
   }
