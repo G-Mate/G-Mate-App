@@ -51,7 +51,10 @@ class VoiceScript extends Equatable {
   final int hintRepeats;
 
   /// [heard]에서 알아들은 명령. 여러 개면 가장 긴 말이 맞은 것을 고른다.
-  VoiceCommand? match(String heard) {
+  ///
+  /// 띄어쓰기·부호를 뺀 길이가 [minPhraseLength]보다 짧은 문구(예: '취소')는
+  /// 들린 말 전체가 그 문구일 때만 맞는다. 긴 문장에 우연히 들어 있는 것을 거른다.
+  VoiceCommand? match(String heard, {int minPhraseLength = 1}) {
     final h = normalizeSpeech(heard);
     if (h.isEmpty) return null;
     VoiceCommand? best;
@@ -59,10 +62,11 @@ class VoiceScript extends Equatable {
     for (final command in commands) {
       for (final phrase in command.phrases) {
         final p = normalizeSpeech(phrase);
-        if (p.isNotEmpty && h.contains(p) && p.length > bestLength) {
-          best = command;
-          bestLength = p.length;
-        }
+        if (p.isEmpty || p.length <= bestLength) continue;
+        final matched = p.length < minPhraseLength ? h == p : h.contains(p);
+        if (!matched) continue;
+        best = command;
+        bestLength = p.length;
       }
     }
     return best;

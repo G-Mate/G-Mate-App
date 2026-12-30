@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/robot/robot_controller.dart';
 import '../../../../core/robot/robot_event.dart';
+import '../../../rules/domain/app_defaults.dart';
+import '../../../rules/domain/app_rules.dart';
 import '../../domain/speech_settings_repository.dart';
 import '../../domain/voice_script.dart';
 import 'voice_guide_state.dart';
@@ -18,22 +20,28 @@ class VoiceGuideCubit extends Cubit<VoiceGuideState> {
   VoiceGuideCubit({
     required RobotController robot,
     required SpeechSettingsRepository settings,
-    this.commandDelay = defaultCommandDelay,
+    this.commandDelay,
   }) : _robot = robot,
        _settings = settings,
        super(const VoiceGuideState());
 
-  /// 알아들은 명령을 보여 준 뒤 수행하기까지 기다리는 시간.
+  /// 알아들은 명령을 보여 준 뒤 수행하기까지 기다리는 시간의 코드 기본값.
+  /// 규칙 파일(`defaults.voice.commandDelayMs`)이 있으면 그 값을 쓴다.
   static const defaultCommandDelay = Duration(milliseconds: 1200);
 
-  /// TTS 완료 이벤트가 오지 않을 때 다음으로 넘어가기까지 기다리는 시간.
-  static const speakTimeout = Duration(seconds: 30);
+  /// TTS 완료 이벤트가 오지 않을 때 다음으로 넘어가기까지 기다리는 시간의 코드 기본값.
+  /// 규칙 파일(`defaults.voice.speakTimeoutSeconds`)이 있으면 그 값을 쓴다.
+  static const defaultSpeakTimeout = Duration(seconds: 30);
 
   static const notUnderstood = '잘 알아듣지 못했어요.';
 
   final RobotController _robot;
   final SpeechSettingsRepository _settings;
-  final Duration commandDelay;
+
+  /// null이면 규칙 파일의 값을 쓴다(테스트에서 바꿔 끼울 때만 정한다).
+  final Duration? commandDelay;
+
+  VoiceListening get _listening => AppRules.current.defaults.listening;
   StreamSubscription<RobotEvent>? _subscription;
   Timer? _hintTimer;
   Timer? _commandTimer;
@@ -110,7 +118,7 @@ class VoiceGuideCubit extends Cubit<VoiceGuideState> {
     return ++_session;
   }
 
-  /// [text]를 읽고, 다 읽거나 멈추거나 [speakTimeout]이 지나면 끝난다.
+  /// [text]를 읽고, 다 읽거나 멈추거나 읽기 최대 대기 시간이 지나면 끝난다.
   Future<void> _say(String text, int session) {
     _endSpeech();
     if (isClosed) return Future.value();
@@ -123,7 +131,7 @@ class VoiceGuideCubit extends Cubit<VoiceGuideState> {
         _endSpeech();
       }
     });
-    _speechTimer = Timer(speakTimeout, _endSpeech);
+    _speechTimer = Timer(_listening.speakTimeout, _endSpeech);
     unawaited(_robot.speak(text));
     return done.future;
   }
@@ -166,7 +174,15 @@ class VoiceGuideCubit extends Cubit<VoiceGuideState> {
     }
     switch (event) {
       case AsrResultReceived(:final text):
-        final command = _script.match(text);
+        // 앱이 묻는 중이 아닐 때 온 말(호출어로 시작한 말 등)을 받지 않게 한 경우.
+        if (!_listening.acceptUnpromptedSpeech &&
+            state.phase != VoicePhase.listening) {
+          break;
+        }
+        final command = _script.match(
+          text,
+          minPhraseLength: _listening.minPhraseLength,
+        );
         if (command != null) {
           // 알아들은 말을 잠깐 보여 준 뒤 명령을 수행한다. 그사이 화면을
           // 누르면 수행하지 않는다. 화면 흐름이 바뀌어 새 대본을 읽기
@@ -182,7 +198,7 @@ class VoiceGuideCubit extends Cubit<VoiceGuideState> {
               recognized: command.phrases.first,
             ),
           );
-          _commandTimer = Timer(commandDelay, () {
+          _commandTimer = Timer(commandDelay ?? _listening.commandDelay, () {
             if (isClosed) return;
             emit(
               state.copyWith(
