@@ -27,6 +27,20 @@ defaults:
     pitch:  { default: 0, min: -10, max: 10 }
     volume: { default: 6, min: 0, max: 10 }
     commandWaitSeconds: { default: 3, min: 1, max: 10 }
+
+    # ── 음성 듣기·거르기 기준 (자세한 설명: docs/voice-rules.md) ──
+    # 키가 없으면 앱이 같은 값을 코드 기본값으로 쓴다.
+    hintRepeats: { default: 2, min: 0, max: 5 }
+    # 안내(hint)를 읽는 횟수. 화면에 hintRepeats가 따로 있으면 그 값이 우선한다.
+    commandDelayMs: { default: 1200, min: 0, max: 5000 }
+    # 알아들은 말을 화면에 보여 준 뒤 명령을 실행하기까지 기다리는 시간(ms).
+    speakTimeoutSeconds: { default: 30, min: 5, max: 120 }
+    # 말하기가 끝났다는 이벤트가 오지 않을 때 끝난 것으로 보고 기다리는 최대 시간(초).
+    minPhraseLength: { default: 3, min: 1, max: 10 }
+    # 띄어쓰기·문장 부호를 뺀 글자 수가 이보다 짧은 문구는,
+    # 인식한 말 전체가 그 문구일 때만 일치한다(짧은 말이 긴 말에 섞여 잘못 맞는 것을 막는다).
+    acceptUnpromptedSpeech: true
+    # 앱이 묻지 않은 상태에서 호출어로 시작한 말을 현재 화면의 명령으로 수행할지.
   timers:
     idleHomeSeconds: 10    # 조작이 없으면 홈으로 돌아가는 시간
     adminHoldSeconds: 3    # 관리 모드로 들어가려고 길게 누르는 시간

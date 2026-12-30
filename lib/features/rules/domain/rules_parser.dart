@@ -285,6 +285,36 @@ abstract final class RulesParser {
       ),
       idleHome: Duration(seconds: idle),
       adminHold: Duration(seconds: hold),
+      listening: _listening(voice, file),
+    );
+  }
+
+  /// `defaults.voice`의 듣기 기준. 키가 없으면 코드 기본값을 쓰고,
+  /// 있으면 `{ default, min, max }` 범위를 검사해 default를 쓴다.
+  static VoiceListening _listening(Map<String, Object?> voice, String file) {
+    const base = VoiceListening();
+    int value(String key, int fallback) {
+      if (voice[key] == null) return fallback;
+      return _intRange(voice[key], '$file: defaults.voice.$key').defaultValue;
+    }
+
+    final unprompted = voice['acceptUnpromptedSpeech'];
+    if (unprompted != null && unprompted is! bool) {
+      throw RulesFormatException(
+        '$file: defaults.voice.acceptUnpromptedSpeech: true 또는 false여야 합니다',
+      );
+    }
+    return VoiceListening(
+      hintRepeats: value('hintRepeats', base.hintRepeats),
+      commandDelay: Duration(
+        milliseconds: value('commandDelayMs', base.commandDelay.inMilliseconds),
+      ),
+      speakTimeout: Duration(
+        seconds: value('speakTimeoutSeconds', base.speakTimeout.inSeconds),
+      ),
+      minPhraseLength: value('minPhraseLength', base.minPhraseLength),
+      acceptUnpromptedSpeech:
+          (unprompted as bool?) ?? base.acceptUnpromptedSpeech,
     );
   }
 
@@ -365,7 +395,7 @@ abstract final class RulesParser {
       ],
       hint: m['hint'] == null ? null : _str(m['hint'], '$path.hint'),
       waitBeforeHintMs: wait as int?,
-      hintRepeats: (repeats as int?) ?? 2,
+      hintRepeats: repeats as int?,
       commands: [
         for (var i = 0; i < commands.length; i++)
           _command(

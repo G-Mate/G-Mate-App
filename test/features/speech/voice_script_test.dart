@@ -69,4 +69,41 @@ void main() {
       VoiceScripts.stopCommand,
     );
   });
+
+  group('최소 문구 길이', () {
+    const script = VoiceScript(
+      commands: [
+        VoiceCommand('cancel', ['취소']),
+        VoiceCommand('stop', ['안내 중지']),
+      ],
+    );
+
+    test('짧은 문구는 들린 말 전체가 그 문구일 때만 맞는다', () {
+      expect(script.match('취소', minPhraseLength: 3)?.id, 'cancel');
+      expect(script.match('취소.', minPhraseLength: 3)?.id, 'cancel');
+      expect(script.match(' 취 소 ', minPhraseLength: 3)?.id, 'cancel');
+      expect(script.match('음 취소할게요', minPhraseLength: 3), isNull);
+    });
+
+    test('길이가 기준 이상이면 포함만 되어도 맞는다 (경계: 같으면 포함 일치)', () {
+      expect(script.match('안내 중지해 줘', minPhraseLength: 4)?.id, 'stop');
+      expect(script.match('음 취소할게요', minPhraseLength: 2)?.id, 'cancel');
+      expect(script.match('안내 중지해 줘', minPhraseLength: 5), isNull);
+    });
+
+    test('기준이 1이면 지금까지처럼 포함만 되어도 맞는다', () {
+      expect(script.match('음 취소할게요')?.id, 'cancel');
+    });
+
+    test('긴 문구 우선은 그대로다', () {
+      const s = VoiceScript(
+        commands: [
+          VoiceCommand('short', ['중지']),
+          VoiceCommand('long', ['안내 중지']),
+        ],
+      );
+      expect(s.match('안내 중지', minPhraseLength: 3)?.id, 'long');
+      expect(s.match('중지', minPhraseLength: 3)?.id, 'short');
+    });
+  });
 }

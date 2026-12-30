@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:g_mate/core/robot/robot_speed.dart';
 import 'package:g_mate/features/place/domain/place.dart';
+import 'package:g_mate/features/rules/domain/app_defaults.dart';
 import 'package:g_mate/features/rules/domain/app_rules.dart';
 import 'package:g_mate/features/rules/domain/rules_files.dart';
 import 'package:g_mate/features/rules/domain/rules_parser.dart';
@@ -131,6 +132,93 @@ void main() {
         () => RulesParser.parse(_files(defaults: broken)),
         throwsA(isA<RulesFormatException>()),
       );
+    });
+
+    group('음성 듣기 기준', () {
+      String withVoiceKeys(String keys) =>
+          readAssetRuleFiles().appDefaults.replaceFirst(
+            RegExp(r'    hintRepeats: .*\n(    .*\n)*?(?=  timers:)'),
+            keys,
+          );
+
+      test('기본 사본의 값은 코드 기본값과 같다', () {
+        expect(loadAssetRules().defaults.listening, const VoiceListening());
+      });
+
+      test('키가 없는 파일도 코드 기본값으로 읽는다', () {
+        final rules = RulesParser.parse(_files(defaults: withVoiceKeys('')));
+        expect(rules.defaults.listening, const VoiceListening());
+        expect(rules.defaults.listening.hintRepeats, 2);
+        expect(
+          rules.defaults.listening.commandDelay,
+          const Duration(milliseconds: 1200),
+        );
+        expect(
+          rules.defaults.listening.speakTimeout,
+          const Duration(seconds: 30),
+        );
+        expect(rules.defaults.listening.minPhraseLength, 3);
+        expect(rules.defaults.listening.acceptUnpromptedSpeech, isTrue);
+      });
+
+      test('값을 바꾸면 그대로 반영한다', () {
+        final rules = RulesParser.parse(
+          _files(
+            defaults: withVoiceKeys(
+              '    hintRepeats: { default: 0, min: 0, max: 5 }\n'
+              '    commandDelayMs: { default: 500, min: 0, max: 5000 }\n'
+              '    speakTimeoutSeconds: { default: 10, min: 5, max: 120 }\n'
+              '    minPhraseLength: { default: 2, min: 1, max: 10 }\n'
+              '    acceptUnpromptedSpeech: false\n',
+            ),
+          ),
+        );
+        final l = rules.defaults.listening;
+        expect(l.hintRepeats, 0);
+        expect(l.commandDelay, const Duration(milliseconds: 500));
+        expect(l.speakTimeout, const Duration(seconds: 10));
+        expect(l.minPhraseLength, 2);
+        expect(l.acceptUnpromptedSpeech, isFalse);
+      });
+
+      test('범위 밖이거나 형식이 틀린 값은 거절한다', () {
+        for (final bad in [
+          'hintRepeats: { default: 6, min: 0, max: 5 }',
+          'hintRepeats: { default: 2, min: 3, max: 1 }',
+          'hintRepeats: 2',
+          'commandDelayMs: { default: 5001, min: 0, max: 5000 }',
+          'speakTimeoutSeconds: { default: 4, min: 5, max: 120 }',
+          'minPhraseLength: { default: 11, min: 1, max: 10 }',
+          'minPhraseLength: { default: abc, min: 1, max: 10 }',
+          'acceptUnpromptedSpeech: 1',
+        ]) {
+          expect(
+            () => RulesParser.parse(
+              _files(defaults: withVoiceKeys('    $bad\n')),
+            ),
+            throwsA(isA<RulesFormatException>()),
+            reason: bad,
+          );
+        }
+      });
+
+      test('경계값은 받아들인다', () {
+        for (final ok in [
+          'hintRepeats: { default: 5, min: 0, max: 5 }',
+          'commandDelayMs: { default: 0, min: 0, max: 5000 }',
+          'commandDelayMs: { default: 5000, min: 0, max: 5000 }',
+          'speakTimeoutSeconds: { default: 5, min: 5, max: 120 }',
+          'minPhraseLength: { default: 1, min: 1, max: 10 }',
+          'minPhraseLength: { default: 10, min: 1, max: 10 }',
+        ]) {
+          expect(
+            () =>
+                RulesParser.parse(_files(defaults: withVoiceKeys('    $ok\n'))),
+            returnsNormally,
+            reason: ok,
+          );
+        }
+      });
     });
 
     test('이동 속도 기본값은 0.1 m/s 정수로 바뀌어 설정의 처음 값이 된다', () {
