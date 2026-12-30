@@ -2,7 +2,6 @@ import 'robot_event.dart';
 import 'robot_map.dart';
 import 'robot_speed.dart';
 import 'robot_sequence.dart';
-import 'robot_zones.dart';
 
 /// temi 호출을 한곳에 모은 추상화. 화면과 도메인은 이 타입만 의존한다.
 ///
@@ -23,11 +22,8 @@ abstract interface class RobotController {
   /// [mapId] 지도로 바꿔 불러온다. 층을 고를 때 쓴다.
   Future<void> loadMap(String mapId);
 
-  /// 지금 불러온 지도의 zone과 위치(좌표). 읽지 못하면 빈 값이다.
-  Future<RobotZoneMap> getZoneMap();
-
-  /// 지도·층·위치 정보를 글로 돌려준다. temi가 zone 같은 분류를 주는지
-  /// 실기에서 확인하는 진단용이다.
+  /// 지도·층·위치 정보를 글로 돌려준다. 관리 모드에서
+  /// 실기 확인용으로 보여 준다.
   Future<String> describeMaps();
 
   /// [id] 시퀀스를 재생한다 (temi 재생 화면 없이). 진행은 [SequenceStatusChanged]와

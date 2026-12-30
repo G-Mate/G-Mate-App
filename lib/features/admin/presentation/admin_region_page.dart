@@ -10,8 +10,8 @@ import '../../settings/presentation/bloc/region_list_cubit.dart';
 
 /// 관리 모드 - 지역. temi가 안내할 지역 하나를 라디오 줄로 고른다.
 /// 센터의 시퀀스 태그에서 찾은 지역만 보이고, 맨 위에 '전체'가 있다.
-class AdminZonePage extends StatelessWidget {
-  const AdminZonePage({super.key});
+class AdminRegionPage extends StatelessWidget {
+  const AdminRegionPage({super.key});
 
   static const _rowHeight = 92.0;
 
@@ -101,7 +101,7 @@ class _RegionRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          height: AdminZonePage._rowHeight,
+          height: AdminRegionPage._rowHeight,
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: semantic.line)),
           ),

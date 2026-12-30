@@ -16,8 +16,7 @@ class SequencePlaceRepository implements PlaceRepository {
   Future<List<Place>> getPlaces() async {
     if (!await _robot.isReady()) return const [];
     final sequences = await _robot.getSequences(tag: placeSequenceTag);
-    final zones = await _robot.getZoneMap();
-    return [for (final s in sequences) Place.fromSequence(s, zones: zones)];
+    return [for (final s in sequences) Place.fromSequence(s)];
   }
 
   @override

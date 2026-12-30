@@ -28,7 +28,7 @@ abstract final class AppRoutes {
   // 관리 모드
   static const adminPin = '/admin';
   static const adminHome = '/admin/home';
-  static const adminZone = '/admin/zone';
+  static const adminRegion = '/admin/region';
   static const adminTts = '/admin/tts';
   static const adminPinChange = '/admin/pin-change';
   static const adminRules = '/admin/rules';

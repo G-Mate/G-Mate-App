@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:math' show Point;
 
 import 'robot_controller.dart';
 import 'robot_event.dart';
 import 'robot_map.dart';
 import 'robot_sequence.dart';
-import 'robot_zones.dart';
 
 /// 로봇 없이 개발할 때 쓰는 예시 시퀀스.
 final fakeSequences = [
@@ -46,28 +44,6 @@ final fakeSequences = [
   ),
 ];
 
-/// 로봇 없이 개발할 때 쓰는 예시 zone·위치. 건물 안쪽 zone `내부`(0..10)와
-/// 바깥 zone `외부`(10..20)를 그리고, 장소 이름과 같은 위치를 그 안에 둔다.
-const fakeZoneMap = RobotZoneMap(
-  mapName: '1floor',
-  zones: [
-    RobotZone(
-      name: '내부',
-      points: [Point(0, 0), Point(10, 0), Point(10, 10), Point(0, 10)],
-    ),
-    RobotZone(
-      name: '외부',
-      points: [Point(10, 0), Point(20, 0), Point(20, 10), Point(10, 10)],
-    ),
-  ],
-  locations: [
-    RobotLocation(name: '과학실', x: 2, y: 2),
-    RobotLocation(name: '도서관', x: 5, y: 3),
-    RobotLocation(name: '교무실', x: 8, y: 7),
-    RobotLocation(name: '운동장', x: 15, y: 5),
-  ],
-);
-
 /// 로봇 없이 개발할 때 쓰는 예시 지도: 지금은 센터에 1층 지도만 있다.
 const fakeMaps = [RobotMap(id: 'fake-map-1f', name: '1floor')];
 
@@ -80,7 +56,6 @@ class FakeRobotController implements RobotController {
   FakeRobotController({
     List<RobotSequence>? sequences,
     this.maps = fakeMaps,
-    this.zoneMap = fakeZoneMap,
     this.stepDelay = const Duration(milliseconds: 500),
     this.listenDuration = const Duration(seconds: 5),
   }) : sequences = sequences ?? fakeSequences;
@@ -90,9 +65,6 @@ class FakeRobotController implements RobotController {
 
   /// 센터에서 받은 것처럼 돌려주는 지도.
   final List<RobotMap> maps;
-
-  /// 지금 지도의 zone과 위치.
-  final RobotZoneMap zoneMap;
 
   /// [loadMap]으로 불러온 지도 id를 부른 순서대로 담는다. 테스트에서 확인한다.
   final loadedMaps = <String>[];
@@ -131,13 +103,8 @@ class FakeRobotController implements RobotController {
   Future<void> loadMap(String mapId) async => loadedMaps.add(mapId);
 
   @override
-  Future<RobotZoneMap> getZoneMap() async => zoneMap;
-
-  @override
-  Future<String> describeMaps() async => [
-    for (final m in maps) '지도 ${m.id} (${m.name})',
-    for (final z in zoneMap.zones) 'zone ${z.name} (꼭짓점 ${z.points.length}개)',
-  ].join('\n');
+  Future<String> describeMaps() async =>
+      [for (final m in maps) '지도 ${m.id} (${m.name})'].join('\n');
 
   @override
   Future<void> playSequence(String id) async {

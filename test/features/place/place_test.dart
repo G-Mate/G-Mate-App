@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:g_mate/core/robot/fake_robot_controller.dart';
 import 'package:g_mate/core/robot/robot_sequence.dart';
 import 'package:g_mate/features/place/domain/place.dart';
 import 'package:g_mate/features/place/domain/region.dart';
@@ -37,27 +36,8 @@ void main() {
     expect(Place.fromSequence(_seq('이동')).name, '이동');
   });
 
-  group('zone으로 지역 정하기', () {
-    test('이름이 같은 위치가 든 zone이 지역이 되고 태그보다 먼저다', () {
-      // 태그는 1층 외부지만 위치는 내부 zone 안에 있다.
-      final place = Place.fromSequence(
-        _seq('과학실', const ['이동', '1층', '실외']),
-        zones: fakeZoneMap,
-      );
-      expect(place.regions, ['1층 내부']);
-    });
-
-    test('맞는 위치가 없으면 태그로 대신한다', () {
-      final place = Place.fromSequence(
-        _seq('없는곳', const ['이동', '1층', '실외']),
-        zones: fakeZoneMap,
-      );
-      expect(place.regions, ['1층 외부']);
-    });
-
-    test('zone이 없으면 태그로 대신한다', () {
-      final place = Place.fromSequence(_seq('과학실', const ['이동', '1층', '실외']));
-      expect(place.regions, ['1층 외부']);
-    });
+  test('지역은 시퀀스 태그에서 정한다', () {
+    final place = Place.fromSequence(_seq('과학실', const ['이동', '1층', '실외']));
+    expect(place.regions, ['1층 외부']);
   });
 }

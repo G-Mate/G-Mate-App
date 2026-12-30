@@ -22,21 +22,10 @@ enum PlaceArea {
   /// 지역 이름 뒤에 붙는 말(예: `1층` + `내부` → `1층 내부`).
   String get regionSuffix => _rule.regionSuffix;
 
-  /// 센터 zone 이름(예: `내부`).
-  String get zoneName => _rule.zoneName;
-
   /// 시퀀스 태그 중 실내·실외 태그. 없으면 null.
   static PlaceArea? fromTags(Iterable<String> tags) {
     final rules = AppRules.current.tags;
     final rule = rules.areaFromTags(tags);
-    if (rule == null) return null;
-    return identical(rule, rules.indoor) ? indoor : outdoor;
-  }
-
-  /// 센터 zone 이름이 내부·외부 중 하나이면 그 구분. 아니면 null.
-  static PlaceArea? fromZoneName(String zoneName) {
-    final rules = AppRules.current.tags;
-    final rule = rules.areaFromZone(zoneName);
     if (rule == null) return null;
     return identical(rule, rules.indoor) ? indoor : outdoor;
   }

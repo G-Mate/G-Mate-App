@@ -28,25 +28,18 @@ class FloorPattern extends Equatable {
   List<Object?> get props => [source, ignoreCase, label];
 }
 
-/// 내부·외부 한 가지. 태그 [tag]가 붙거나 센터 zone 이름이 [zoneName]이면 이 구분이다.
+/// 내부·외부 한 가지. 시퀀스에 태그 [tag]가 붙으면 이 구분이다.
 class AreaRule extends Equatable {
-  const AreaRule({
-    required this.tag,
-    required this.zoneName,
-    required this.regionSuffix,
-  });
+  const AreaRule({required this.tag, required this.regionSuffix});
 
   /// 시퀀스 태그(예: `실내`).
   final String tag;
-
-  /// 센터 지도 zone 이름(예: `내부`).
-  final String zoneName;
 
   /// 지역 이름 뒤에 붙는 말(예: `내부` → `1층 내부`).
   final String regionSuffix;
 
   @override
-  List<Object?> get props => [tag, zoneName, regionSuffix];
+  List<Object?> get props => [tag, regionSuffix];
 }
 
 /// 센터 시퀀스 태그를 읽는 규칙(tag-rules.yaml).
@@ -104,14 +97,6 @@ class TagRules extends Equatable {
       if (t == indoor.tag) return indoor;
       if (t == outdoor.tag) return outdoor;
     }
-    return null;
-  }
-
-  /// 센터 zone 이름이 내부·외부 중 하나이면 그 구분. 아니면 null.
-  AreaRule? areaFromZone(String zoneName) {
-    final z = zoneName.trim();
-    if (z == indoor.zoneName) return indoor;
-    if (z == outdoor.zoneName) return outdoor;
     return null;
   }
 

@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/robot/robot_sequence.dart';
-import '../../../core/robot/robot_zones.dart';
 import '../../place/domain/region.dart';
 import '../../rules/domain/app_rules.dart';
 
@@ -20,27 +19,17 @@ class Tour extends Equatable {
     this.placeNames = const [],
   });
 
-  /// 지역은 시퀀스의 지역 태그(`1층`+`실내` 등)가 먼저다. 투어는 내부와 외부를 함께 도는
-  /// 경로일 수 있어서 사람이 단 태그를 믿는다. 지역 태그가 하나도 없을 때만, `장소:이름`
-  /// 태그가 가리키는 위치가 모두 같은 [zones]의 zone 안이면 그 zone을 지역으로 쓴다.
-  /// 설명은 그대로 둔다.
-  factory Tour.fromSequence(
-    RobotSequence sequence, {
-    RobotZoneMap zones = RobotZoneMap.empty,
-  }) {
-    final placeNames = placeNamesFromTags(sequence.tags);
-    final tagRegions = Regions.fromTags(sequence.tags);
+  /// 지역은 시퀀스의 지역 태그(`1층`+`실내` 등)에서 정한다. 투어는 내부와 외부를 함께 도는
+  /// 경로일 수 있어서 사람이 단 태그를 믿는다. 설명은 그대로 둔다.
+  factory Tour.fromSequence(RobotSequence sequence) {
     return Tour(
       key: sequence.id,
       name: sequence.name,
       description: sequence.description,
       stepCount: sequence.stepCount,
       imageUrl: sequence.imageUrl,
-      regions: tagRegions.isNotEmpty
-          ? tagRegions
-          : Regions.fromZones(zones, placeNames, tags: sequence.tags) ??
-                const [],
-      placeNames: placeNames,
+      regions: Regions.fromTags(sequence.tags),
+      placeNames: placeNamesFromTags(sequence.tags),
     );
   }
 
@@ -88,7 +77,7 @@ class Tour extends Equatable {
   /// 센터에서 등록한 대표 이미지 주소. 없으면 화면은 아이콘 그림을 쓴다.
   final String? imageUrl;
 
-  /// 이 투어가 도는 지역(예: `1층 내부`). 센터 zone(우선) 또는 시퀀스 태그에서 정한다.
+  /// 이 투어가 도는 지역(예: `1층 내부`). 시퀀스 태그에서 정한다.
   /// 비어 있으면 어느 지역을 골라도 보인다.
   final List<String> regions;
 

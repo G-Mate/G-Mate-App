@@ -54,10 +54,9 @@ abstract final class RulesParser {
       );
     }
     if (tags.indoor.tag == tags.outdoor.tag ||
-        tags.indoor.zoneName == tags.outdoor.zoneName ||
         tags.indoor.regionSuffix == tags.outdoor.regionSuffix) {
       throw const RulesFormatException(
-        'tag-rules.yaml: 내부와 외부의 태그·zone·지역 이름이 같습니다',
+        'tag-rules.yaml: 내부와 외부의 태그·지역 이름이 같습니다',
       );
     }
     final region = rules.defaults.region;
@@ -151,8 +150,9 @@ abstract final class RulesParser {
       '$file: sequences.tourPlace',
     );
     final areas = _map(regions['areas'], '$file: regions.areas');
-    final indoorZone = _map(areas['indoor'], '$file: regions.areas.indoor');
-    final outdoorZone = _map(areas['outdoor'], '$file: regions.areas.outdoor');
+    // regions.areas.*.zoneName과 regions.priority는 예전 규칙 파일에 있어도 읽지 않고 무시한다.
+    final indoorArea = _map(areas['indoor'], '$file: regions.areas.indoor');
+    final outdoorArea = _map(areas['outdoor'], '$file: regions.areas.outdoor');
 
     final patterns = _list(
       floor['patterns'],
@@ -179,23 +179,15 @@ abstract final class RulesParser {
       ],
       indoor: AreaRule(
         tag: _str(area['indoor'], '$file: sequences.area.indoor'),
-        zoneName: _str(
-          indoorZone['zoneName'],
-          '$file: regions.areas.indoor.zoneName',
-        ),
         regionSuffix: _str(
-          indoorZone['regionSuffix'],
+          indoorArea['regionSuffix'],
           '$file: regions.areas.indoor.regionSuffix',
         ),
       ),
       outdoor: AreaRule(
         tag: _str(area['outdoor'], '$file: sequences.area.outdoor'),
-        zoneName: _str(
-          outdoorZone['zoneName'],
-          '$file: regions.areas.outdoor.zoneName',
-        ),
         regionSuffix: _str(
-          outdoorZone['regionSuffix'],
+          outdoorArea['regionSuffix'],
           '$file: regions.areas.outdoor.regionSuffix',
         ),
       ),

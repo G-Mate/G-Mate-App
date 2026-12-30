@@ -33,7 +33,7 @@ class AdminHomePage extends StatelessWidget {
                 title: '지역',
                 description: '이 temi가 안내할 지역',
                 value: settings.regionLabel,
-                onTap: () => context.push(AppRoutes.adminZone),
+                onTap: () => context.push(AppRoutes.adminRegion),
               ),
               _SettingRow(
                 icon: Icons.speed_rounded,

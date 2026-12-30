@@ -1,4 +1,3 @@
-import '../../../core/robot/robot_zones.dart';
 import '../../rules/domain/app_rules.dart';
 import 'floor.dart';
 
@@ -6,8 +5,6 @@ import 'floor.dart';
 ///
 /// 층 태그(`1층`)와 실내·실외 태그(`실내`, `실외`)가 함께 있으면 하나로 합친다.
 /// `1층` + `실내` → `1층 내부`, `1층` + `실외` → `1층 외부`.
-/// 센터 지도에 zone이 있으면 zone이 먼저다([fromZones]). zone을 못 읽거나 장소가 어느
-/// zone에도 없으면 태그로 나눈다.
 abstract final class Regions {
   /// 모든 지역의 장소와 투어를 보이는 선택(`전체`). 저장할 때는 null로 둔다.
   static String get all => AppRules.current.tags.regionAll;
@@ -40,32 +37,6 @@ abstract final class Regions {
       }
     }
     return regions.toSet().toList();
-  }
-
-  /// 위치 이름들([locationNames])이 모두 같은 zone 안이면 그 zone의 지역(예: `1층 내부`).
-  /// 위치를 못 찾았거나 zone이 서로 다르거나 zone이 없으면 null이라 호출한 쪽이 태그로 대신한다.
-  ///
-  /// 지역 이름은 층 + zone 이름이다. 층은 지도 이름에서 읽고(없으면 [tags]의 층 태그),
-  /// zone 이름이 `1층 내부`처럼 층을 이미 포함하면 그대로 쓴다.
-  static List<String>? fromZones(
-    RobotZoneMap map,
-    Iterable<String> locationNames, {
-    Iterable<String> tags = const [],
-  }) {
-    if (!map.hasZones) return null;
-    String? zone;
-    var count = 0;
-    for (final name in locationNames) {
-      final found = map.zoneOf(name);
-      if (found == null || (zone != null && found != zone)) return null;
-      zone = found;
-      count++;
-    }
-    if (zone == null || count == 0) return null;
-    if (floorOf(zone) != null) return [zone];
-    final floor = Floor.labelOf(map.mapName) ?? Floor.fromTags(tags);
-    final name = PlaceArea.fromZoneName(zone)?.regionSuffix ?? zone;
-    return [floor == null ? name : '$floor $name'];
   }
 
   /// 지역 이름 앞의 층 표기(예: `1층 내부` → `1층`). 층으로 시작하지 않으면 null.

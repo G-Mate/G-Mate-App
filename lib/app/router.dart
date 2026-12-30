@@ -9,7 +9,7 @@ import '../features/admin/presentation/admin_pin_page.dart';
 import '../features/admin/presentation/admin_rule_file_page.dart';
 import '../features/admin/presentation/admin_rules_page.dart';
 import '../features/admin/presentation/admin_tts_page.dart';
-import '../features/admin/presentation/admin_zone_page.dart';
+import '../features/admin/presentation/admin_region_page.dart';
 import '../features/admin/presentation/bloc/admin_home_cubit.dart';
 import '../features/admin/presentation/bloc/admin_pin_change_cubit.dart';
 import '../features/admin/presentation/bloc/admin_pin_cubit.dart';
@@ -214,12 +214,12 @@ GoRouter createRouter({String initialLocation = AppRoutes.home}) => GoRouter(
       ),
     ),
     GoRoute(
-      path: AppRoutes.adminZone,
+      path: AppRoutes.adminRegion,
       builder: (context, state) => BlocProvider(
         create: (_) =>
             RegionListCubit(getIt<PlaceRepository>(), getIt<TourRepository>())
               ..load(),
-        child: const AdminZonePage(),
+        child: const AdminRegionPage(),
       ),
     ),
     GoRoute(
