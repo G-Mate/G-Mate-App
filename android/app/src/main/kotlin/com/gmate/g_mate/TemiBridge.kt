@@ -368,13 +368,13 @@ class TemiBridge(
         val zones = zoneLayers.map { layer ->
             mapOf(
                 "name" to (layer.zoneProperty?.name ?: ""),
-                "points" to layer.layerPoses.map { mapOf("x" to it.x.toDouble(), "y" to it.y.toDouble()) },
+                "points" to layer.layerPoses.orEmpty().map { mapOf("x" to it.x.toDouble(), "y" to it.y.toDouble()) },
             )
         }
         val locations = LinkedHashMap<String, Map<String, Any?>>()
         data?.locations.orEmpty().forEach { layer ->
             val name = layer.layerData?.trim().orEmpty()
-            val pose = layer.layerPoses.firstOrNull()
+            val pose = layer.layerPoses.orEmpty().firstOrNull()
             if (name.isNotEmpty() && pose != null) {
                 locations.putIfAbsent(name, mapOf("name" to name, "x" to pose.x.toDouble(), "y" to pose.y.toDouble()))
             }
